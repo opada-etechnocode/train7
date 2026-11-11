@@ -151,6 +151,8 @@ class _UgcProgramsTab extends StatefulWidget {
 class _UgcProgramsTabState extends State<_UgcProgramsTab> {
   final List<UgcProgramModel> _items = [];
   bool _loading = true;
+  bool _loadingMore = false;
+  bool _loadMoreScheduled = false;
   int _page = 1;
   bool _hasMore = true;
 
@@ -165,10 +167,15 @@ class _UgcProgramsTabState extends State<_UgcProgramsTab> {
       _page = 1;
       _hasMore = true;
       _items.clear();
+      _loadingMore = false;
+      _loadMoreScheduled = false;
+      if (mounted) setState(() => _loading = true);
+    } else {
+      if (!_hasMore || _loadingMore || _loading) return;
+      _loadingMore = true;
+      if (mounted) setState(() {});
     }
-    if (!_hasMore && !refresh) return;
 
-    setState(() => _loading = true);
     try {
       final UgcProgramListResponse res = await getUgcProgramList(page: _page);
       final List<UgcProgramModel> list = res.data ?? [];
@@ -176,10 +183,25 @@ class _UgcProgramsTabState extends State<_UgcProgramsTab> {
       _items.addAll(list);
       _hasMore = list.isNotEmpty;
       if (_hasMore) _page++;
-    } on Exception catch (e) {
+    } catch (e) {
+      // Catch Error + Exception (iOS often throws TypeError on bad JSON)
+      log('UGC programs load: $e');
       toast(e.toString());
+      if (!refresh) _hasMore = false;
     }
+    _loadingMore = false;
+    _loadMoreScheduled = false;
     if (mounted) setState(() => _loading = false);
+  }
+
+  void _scheduleLoadMore() {
+    if (_loadMoreScheduled || _loading || _loadingMore || !_hasMore) return;
+    _loadMoreScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _loadMoreScheduled = false;
+      _load();
+    });
   }
 
   Future<void> _delete(UgcProgramModel item) async {
@@ -245,10 +267,13 @@ class _UgcProgramsTabState extends State<_UgcProgramsTab> {
                 )
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                  itemCount: _items.length + (_hasMore ? 1 : 0),
+                  // Only append a footer after we already have items (avoids
+                  // setState-during-build crash on iOS for the first page).
+                  itemCount:
+                      _items.length + (_hasMore && _items.isNotEmpty ? 1 : 0),
                   itemBuilder: (context, index) {
                     if (index >= _items.length) {
-                      _load();
+                      _scheduleLoadMore();
                       return const Loader().paddingAll(16);
                     }
                     final UgcProgramModel item = _items[index];
@@ -633,7 +658,7 @@ class _UgcSetupTabState extends State<_UgcSetupTab> {
   }
 
   Future<void> _load() async {
-    setState(() => loading = true);
+    if (mounted) setState(() => loading = true);
     try {
       final results = await Future.wait([
         getUserLevelListApi(),
@@ -643,12 +668,12 @@ class _UgcSetupTabState extends State<_UgcSetupTab> {
       levels = (results[0] as LevelResponse).data ?? [];
       types = (results[1] as WorkoutTypeResponse).data ?? [];
       categories = (results[2] as CategoryDietResponse).data ?? [];
-    } on Exception catch (_) {
+    } catch (_) {
       try {
         levels = (await getLevelListApi()).data ?? [];
         types = (await getWorkoutTypeListApi()).data ?? [];
         categories = (await getDietCategoryApi()).data ?? [];
-      } on Exception catch (e2) {
+      } catch (e2) {
         toast(e2.toString());
       }
     }

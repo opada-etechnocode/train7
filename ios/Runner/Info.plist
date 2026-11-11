@@ -58,9 +58,9 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Train7  app requires access to the Camera to upload your Profile photo.</string>
 	<key>NSHealthShareUsageDescription</key>
-    <string>We will sync your data with the Apple Health app to give you better insights</string>
-    <key>NSHealthUpdateUsageDescription</key>
-    <string>We will sync your data with the Apple Health app to give you better insights</string>
+	<string>Train7 reads your step count from Apple Health to show today’s steps on your fitness dashboard and to compare progress against your daily step goal. For example, we display your Health steps next to your water intake so you can track activity for the day.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Train7 may write workout-related activity summaries to Apple Health so your completed workouts and step progress stay consistent across the Health app and Train7. For example, after you finish a workout session, your activity can appear in Health.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Train7 uses your location to provide accurate parcel tracking and timely delivery updates. By accessing your address, we ensure that you receive real-time information about your parcels' status and estimated delivery times.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
@@ -70,7 +70,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Train7 app uses your device's microphone to enhance your fitness experience. We utilize voice commands for guided workouts, enabling you to interact with the app hands-free. Your microphone is also used for recording workout notes and feedback. We respect your privacy and do not store any audio without your consent.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>Train7 application tracks your steps</string>
+	<string>Train7 needs Motion &amp; Fitness access to count the steps you take with your iPhone or iPad. For example, when you walk during the day, Train7 reads your step activity and shows the number on the Home dashboard step card, then compares it with your daily step goal so you can see your progress percentage.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Train7 requires access to the photo library to upload your Profile photo.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

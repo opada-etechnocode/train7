@@ -23,7 +23,7 @@ class DashboardBottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isDark = appStore.isDarkMode;
-    final bool apple = isAppleMode;
+    final bool hidePurchaseFab = !isPurchaseEnabled;
     final Color barColor = isDark ? const Color(0xFF12151C) : Colors.white;
     final Color inactive = isDark ? Colors.white54 : const Color(0xFF8A8A8A);
 
@@ -72,7 +72,7 @@ class DashboardBottomNavBar extends StatelessWidget {
                     label: languages.lblShop,
                     inactiveColor: inactive,
                   ),
-                  if (!apple) const SizedBox(width: 40),
+                  if (!hidePurchaseFab) const SizedBox(width: 40),
                   _navItem(
                     context,
                     index: 3,
@@ -91,18 +91,19 @@ class DashboardBottomNavBar extends StatelessWidget {
                     inactiveColor: inactive,
                     height: 22,
                   ),
-                  if (!apple)
-                    _navItem(
-                      context,
-                      index: 5,
-                      iconData: Icons.assignment_outlined,
-                      activeIconData: Icons.assignment,
-                      label: languages.lblUgcHubTitle,
-                      inactiveColor: inactive,
-                    ),
+                  // Plan is free (no payments) — always visible
+                  _navItem(
+                    context,
+                    index: 5,
+                    iconData: Icons.assignment_outlined,
+                    activeIconData: Icons.assignment,
+                    label: languages.lblUgcHubTitle,
+                    inactiveColor: inactive,
+                  ),
                 ],
               ),
-              if (!apple)
+              // FAB opens paid subscriptions — hide on iOS / Apple mode
+              if (!hidePurchaseFab)
                 Positioned(
                   top: -15,
                   child: GestureDetector(

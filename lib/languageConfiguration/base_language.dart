@@ -1006,10 +1006,34 @@ class BaseLanguage {
   String _ugc(String ar, String en) =>
       appStore.selectedLanguageCode == 'ar' ? ar : en;
 
-  String get lblUgcHubTitle => _ugc('بلان', 'Plan');
+  String get lblUgcHubTitle => _ugc('خطة', 'Plan');
   String get lblUgcHubSubtitle => _ugc(
-        'أنشئ خططك وتمارينك وحمياتك الخاصة',
-        'Build your custom programs, workouts and diets',
+        'أنشئ خططك وتمارينك ووجباتك الخاصة',
+        'Build your custom programs, workouts and meals',
+      );
+  String get lblUgcFrequency => _ugc('التكرار', 'Frequency');
+  String get lblUgcFreqDaily => _ugc('يومي', 'Daily');
+  String get lblUgcFreqWeekly => _ugc('أسبوعي', 'Weekly');
+  String get lblUgcFreqCustom => _ugc('مخصص', 'Custom');
+  String get lblUgcStartDate => _ugc('تاريخ البداية', 'Start date');
+  String get lblUgcMeals => _ugc('الوجبات', 'Meals');
+  String get lblUgcAddMeal => _ugc('إضافة وجبة', 'Add meal');
+  String get lblUgcMealTitle => _ugc('اسم الوجبة', 'Meal title');
+  String get lblUgcMealTime => _ugc('وقت الوجبة', 'Meal time');
+  String get lblUgcPickDiets => _ugc('اختر حميات موجودة', 'Pick existing diets');
+  String get lblUgcOrNewDiet => _ugc('أو أضف حمية جديدة', 'Or add a new diet');
+  String get lblUgcAddNewDiet => _ugc('حمية جديدة', 'New diet');
+  String get lblUgcDailyDayHint => _ugc(
+        'قالب يوم واحد يتكرر كل يوم',
+        'One day template that repeats every day',
+      );
+  String get lblUgcWeeklyDayHint => _ugc(
+        'أضف أياماً من الإثنين إلى الأحد',
+        'Add days from Monday to Sunday',
+      );
+  String get lblUgcCustomDayHint => _ugc(
+        'اختر تواريخ محددة من التقويم',
+        'Pick specific dates from the calendar',
       );
   String get lblUgcProgramInfo => _ugc('معلومات الخطة', 'Plan details');
   String get lblUgcSelectWorkout => _ugc('اختر التمرين', 'Select workout');

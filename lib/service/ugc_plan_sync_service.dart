@@ -45,16 +45,23 @@ class UgcPlanSyncService {
     if (days.isEmpty) return null;
 
     final String dateStr = DateFormat('yyyy-MM-dd').format(date);
-    final bool recurring = program.isRecurring != false;
+    final String freq = (program.frequency ?? '').toLowerCase();
 
-    if (recurring) {
-      final int weekday = date.weekday; // 1..7
+    // Daily template repeats every day.
+    if (freq == 'daily' || (program.isRecurring == true && freq.isEmpty && days.length == 1 && days.first.dayOfWeek == null && days.first.specificDate == null)) {
+      return days.first;
+    }
+
+    // Weekly: match weekday (Mon=1).
+    if (freq == 'weekly' || (program.isRecurring != false && freq != 'custom')) {
+      final int weekday = date.weekday;
       for (final UgcProgramDay d in days) {
         if (d.dayOfWeek == weekday) return d;
       }
       return null;
     }
 
+    // Custom: exact calendar date.
     for (final UgcProgramDay d in days) {
       if (d.specificDate == dateStr) return d;
     }

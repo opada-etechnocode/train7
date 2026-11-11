@@ -312,21 +312,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             goToLogin: true,
                           ),
                           const Divider(height: 0, color: grayColor),
-                          if (!isAppleMode)
-                            mOption(
-                              ic_assigned,
-                              languages.lblPlan,
-                              () {
-                                const AssignScreen().launch<void>(context);
-                              },
-                              context,
-                              requireLogin: true,
-                            ),
-                          if (!isAppleMode)
-                            const Divider(
-                              height: 0,
-                              color: grayColor,
-                            ).visible(userStore.isLoggedIn),
+                          mOption(
+                            ic_assigned,
+                            languages.lblPlan,
+                            () {
+                              const AssignScreen().launch<void>(context);
+                            },
+                            context,
+                            requireLogin: true,
+                          ),
+                          const Divider(
+                            height: 0,
+                            color: grayColor,
+                          ).visible(userStore.isLoggedIn),
                           mOption(
                             ic_report_outline,
                             languages.lblReport,

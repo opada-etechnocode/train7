@@ -17,27 +17,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
   int mCurrentIndex = 0;
   int mCounter = 0;
 
-  List<Widget> get tab {
-    final List<Widget> items = [
-      const HomeScreen(),
-      const DietScreen(),
-      const ProductScreen(),
-      userStore.isLoggedIn
-          ? const CommunityScreen()
-          : const SignInScreen(showBack: false),
-      userStore.isLoggedIn
-          ? const ScheduleScreen()
-          : const SignInScreen(showBack: false),
-    ];
-    if (!isAppleMode) {
-      items.add(
-        userStore.isLoggedIn
-            ? const UgcHubScreen()
-            : const SignInScreen(showBack: false),
-      );
-    }
-    return items;
-  }
+  List<Widget> get tab => [
+    const HomeScreen(),
+    const DietScreen(),
+    const ProductScreen(),
+    userStore.isLoggedIn
+        ? const CommunityScreen()
+        : const SignInScreen(showBack: false),
+    userStore.isLoggedIn
+        ? const ScheduleScreen()
+        : const SignInScreen(showBack: false),
+    // Plan/Schedule are free features — always available (not tied to is_apple)
+    userStore.isLoggedIn
+        ? const UgcHubScreen()
+        : const SignInScreen(showBack: false),
+  ];
 
   List<BottomBarItemModel> bottomItemList = [
     BottomBarItemModel(
@@ -379,7 +373,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         });
       },
       onFabTap: () {
-        if (isAppleMode) return;
+        if (!isPurchaseEnabled) return;
         if (userStore.isLoggedIn) {
           const SubscriptionDetailScreen().launch<void>(context);
         } else {

@@ -229,21 +229,28 @@ Widget mOption(
   );
 }
 
-/// Apple App Store review mode (`is_apple` == 1 from get-appsetting).
+/// Server flag from get-appsetting `is_apple` (review / store toggle).
 bool get isAppleMode =>
     userStore.isApple || getBoolAsync(IS_APPLE_MODE);
 
-/// Subscription / IAP UI and paywalls (disabled in Apple mode).
-bool get isSubscriptionEnabled =>
-    !isAppleMode && userStore.subscription == '1';
+/// iOS App Store: digital subscriptions must use Apple IAP (Guideline 3.1.1).
+/// Until StoreKit IAP is implemented, block all non-IAP digital purchases on iOS.
+bool get isIosDigitalPurchaseBlocked => Platform.isIOS;
 
-/// Any purchase flow (subscription, programs, shop, classes).
-bool get isPurchaseEnabled => !isAppleMode;
+/// Subscription / IAP UI and paywalls.
+bool get isSubscriptionEnabled =>
+    !isIosDigitalPurchaseBlocked &&
+    !isAppleMode &&
+    userStore.subscription == '1';
+
+/// Any paid digital flow (subscription, MyFatoorah programs, paid classes).
+bool get isPurchaseEnabled =>
+    !isIosDigitalPurchaseBlocked && !isAppleMode;
 
 Future<void> applyAppleModeFromSettings(AppSettingResponse value) async {
   final bool apple = (value.isApple ?? 0) == 1;
   await userStore.setIsApple(apple);
-  if (apple) {
+  if (apple || isIosDigitalPurchaseBlocked) {
     // Hide subscription UI / paywalls while keeping content usable.
     await userStore.setSubscription('0');
   } else {

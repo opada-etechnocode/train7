@@ -21,7 +21,8 @@ class UgcProgramModel {
   String? objective;
   int? durationWeeks;
   bool? isRecurring;
-  String? frequency;
+  String? frequency; // daily | weekly | custom
+  String? startDate;
   List<UgcProgramDay>? days;
   String? createdAt;
   String? updatedAt;
@@ -33,6 +34,7 @@ class UgcProgramModel {
     this.durationWeeks,
     this.isRecurring,
     this.frequency,
+    this.startDate,
     this.days,
     this.createdAt,
     this.updatedAt,
@@ -47,13 +49,16 @@ class UgcProgramModel {
         ? null
         : _toBool(json['is_recurring']);
     frequency = json['frequency']?.toString();
+    startDate = json['start_date']?.toString();
     createdAt = json['created_at']?.toString();
     updatedAt = json['updated_at']?.toString();
-    if (json['days'] != null) {
+    if (json['days'] is List) {
       days = <UgcProgramDay>[];
-      json['days'].forEach((dynamic v) {
-        days!.add(UgcProgramDay.fromJson(Map<String, dynamic>.from(v as Map)));
-      });
+      for (final dynamic v in json['days'] as List) {
+        if (v is Map) {
+          days!.add(UgcProgramDay.fromJson(Map<String, dynamic>.from(v)));
+        }
+      }
     }
   }
 
@@ -65,6 +70,7 @@ class UgcProgramModel {
     data['duration_weeks'] = durationWeeks;
     data['is_recurring'] = isRecurring;
     data['frequency'] = frequency;
+    if (startDate != null) data['start_date'] = startDate;
     if (days != null) {
       data['days'] = days!.map((e) => e.toJson()).toList();
     }
@@ -74,13 +80,15 @@ class UgcProgramModel {
 
 class UgcProgramDay {
   int? weekNumber;
-  int? dayOfWeek;
-  String? specificDate;
+  int? dayOfWeek; // weekly: 1=Monday … 7=Sunday
+  String? specificDate; // custom: yyyy-MM-dd
   String? type; // workout | rest | cardio
   int? workoutId;
-  int? dietId;
+  int? dietId; // legacy
   int? waterGoalMl;
   int? stepsGoal;
+  /// Backend key is `daily_mails` (meals for the day).
+  List<UgcDailyMeal>? dailyMails;
 
   UgcProgramDay({
     this.weekNumber,
@@ -91,6 +99,7 @@ class UgcProgramDay {
     this.dietId,
     this.waterGoalMl,
     this.stepsGoal,
+    this.dailyMails,
   });
 
   UgcProgramDay.fromJson(Map<String, dynamic> json) {
@@ -102,6 +111,15 @@ class UgcProgramDay {
     dietId = _toInt(json['diet_id']);
     waterGoalMl = _toInt(json['water_goal_ml']);
     stepsGoal = _toInt(json['steps_goal']);
+    final dynamic meals = json['daily_mails'] ?? json['daily_meals'];
+    if (meals is List) {
+      dailyMails = <UgcDailyMeal>[];
+      for (final dynamic v in meals) {
+        if (v is Map) {
+          dailyMails!.add(UgcDailyMeal.fromJson(Map<String, dynamic>.from(v)));
+        }
+      }
+    }
   }
 
   Map<String, dynamic> toJson() {
@@ -110,10 +128,88 @@ class UgcProgramDay {
     if (dayOfWeek != null) data['day_of_week'] = dayOfWeek;
     if (specificDate != null) data['specific_date'] = specificDate;
     data['type'] = type;
-    data['workout_id'] = workoutId;
-    data['diet_id'] = dietId;
+    if (workoutId != null) data['workout_id'] = workoutId;
+    if (dietId != null) data['diet_id'] = dietId;
     data['water_goal_ml'] = waterGoalMl;
     data['steps_goal'] = stepsGoal;
+    if (dailyMails != null && dailyMails!.isNotEmpty) {
+      data['daily_mails'] = dailyMails!.map((e) => e.toJson()).toList();
+    }
+    return data;
+  }
+}
+
+class UgcDailyMeal {
+  String? title;
+  String? time; // HH:mm
+  List<int>? dietIds;
+  List<UgcNewDiet>? newDiets;
+
+  UgcDailyMeal({this.title, this.time, this.dietIds, this.newDiets});
+
+  UgcDailyMeal.fromJson(Map<String, dynamic> json) {
+    title = json['title']?.toString();
+    time = json['time']?.toString();
+    if (json['diet_ids'] is List) {
+      dietIds = (json['diet_ids'] as List)
+          .map(_toInt)
+          .whereType<int>()
+          .toList();
+    }
+    if (json['new_diets'] is List) {
+      newDiets = <UgcNewDiet>[];
+      for (final dynamic v in json['new_diets'] as List) {
+        if (v is Map) {
+          newDiets!.add(UgcNewDiet.fromJson(Map<String, dynamic>.from(v)));
+        }
+      }
+    }
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{
+      'title': title,
+      'time': time,
+    };
+    if (dietIds != null && dietIds!.isNotEmpty) {
+      data['diet_ids'] = dietIds;
+    }
+    if (newDiets != null && newDiets!.isNotEmpty) {
+      data['new_diets'] = newDiets!.map((e) => e.toJson()).toList();
+    }
+    return data;
+  }
+}
+
+class UgcNewDiet {
+  String? title;
+  num? calories;
+  num? protein;
+  num? carbs;
+  num? fat;
+
+  UgcNewDiet({
+    this.title,
+    this.calories,
+    this.protein,
+    this.carbs,
+    this.fat,
+  });
+
+  UgcNewDiet.fromJson(Map<String, dynamic> json) {
+    title = json['title']?.toString();
+    calories = _toNum(json['calories']);
+    protein = _toNum(json['protein']);
+    carbs = _toNum(json['carbs']);
+    fat = _toNum(json['fat']);
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{'title': title};
+    if (calories != null) data['calories'] = calories;
+    if (protein != null) data['protein'] = protein;
+    if (carbs != null) data['carbs'] = carbs;
+    if (fat != null) data['fat'] = fat;
     return data;
   }
 }
@@ -125,16 +221,29 @@ class UgcProgramListResponse {
   UgcProgramListResponse({this.pagination, this.data});
 
   UgcProgramListResponse.fromJson(Map<String, dynamic> json) {
-    pagination = json['pagination'] != null
-        ? Pagination.fromJson(json['pagination'])
-        : null;
-    if (json['data'] != null) {
-      data = <UgcProgramModel>[];
-      json['data'].forEach((dynamic v) {
-        data!.add(
-          UgcProgramModel.fromJson(Map<String, dynamic>.from(v as Map)),
+    try {
+      if (json['pagination'] is Map) {
+        pagination = Pagination.fromJson(
+          Map<String, dynamic>.from(json['pagination'] as Map),
         );
-      });
+      }
+    } catch (_) {
+      pagination = null;
+    }
+    data = <UgcProgramModel>[];
+    final dynamic raw = json['data'];
+    if (raw is List) {
+      for (final dynamic v in raw) {
+        if (v is Map) {
+          try {
+            data!.add(
+              UgcProgramModel.fromJson(Map<String, dynamic>.from(v)),
+            );
+          } catch (_) {
+            // Skip malformed program rows instead of crashing the Plan tab.
+          }
+        }
+      }
     }
   }
 }
