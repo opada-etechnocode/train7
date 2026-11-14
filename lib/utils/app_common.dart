@@ -233,28 +233,45 @@ Widget mOption(
 bool get isAppleMode =>
     userStore.isApple || getBoolAsync(IS_APPLE_MODE);
 
-/// iOS App Store: digital subscriptions must use Apple IAP (Guideline 3.1.1).
-/// Until StoreKit IAP is implemented, block all non-IAP digital purchases on iOS.
-bool get isIosDigitalPurchaseBlocked => Platform.isIOS;
+/// When true: hide all digital packages and show trainer consultation booking.
+bool get isConsultationMode => isAppleMode;
 
-/// Subscription / IAP UI and paywalls.
+/// Digital packages / subscription paywalls (hidden in Apple consultation mode).
 bool get isSubscriptionEnabled =>
-    !isIosDigitalPurchaseBlocked &&
-    !isAppleMode &&
-    userStore.subscription == '1';
+    !isAppleMode && userStore.subscription == '1';
 
-/// Any paid digital flow (subscription, MyFatoorah programs, paid classes).
-bool get isPurchaseEnabled =>
-    !isIosDigitalPurchaseBlocked && !isAppleMode;
+/// Paid digital packages / subscriptions / class packages (NOT consultation).
+bool get isPurchaseEnabled => !isAppleMode;
+
+/// MyFatoorah allowed for real packages OR Apple-mode consultation booking.
+bool get isMyFatoorahAllowed => isPurchaseEnabled || isConsultationMode;
+
+/// Temporary consultation fee shown in Apple review mode (AED).
+const num kConsultationFeeAed = 100;
 
 Future<void> applyAppleModeFromSettings(AppSettingResponse value) async {
   final bool apple = (value.isApple ?? 0) == 1;
   await userStore.setIsApple(apple);
-  if (apple || isIosDigitalPurchaseBlocked) {
-    // Hide subscription UI / paywalls while keeping content usable.
+  if (apple) {
+    // Force-hide digital package system while keeping content usable.
     await userStore.setSubscription('0');
   } else {
     await userStore.setSubscription(value.subscription.validate());
+  }
+}
+
+/// Opens packages when allowed, otherwise consultation booking in Apple mode.
+void openMonetizationEntry(BuildContext context) {
+  if (!userStore.isLoggedIn) {
+    const SignInScreen().launch<void>(context);
+    return;
+  }
+  if (isConsultationMode) {
+    const ConsultationBookingScreen().launch<void>(context);
+    return;
+  }
+  if (isPurchaseEnabled) {
+    const SubscriptionDetailScreen().launch<void>(context);
   }
 }
 

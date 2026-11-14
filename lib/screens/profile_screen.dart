@@ -272,10 +272,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               context,
                               requireLogin: true,
                             ),
+                          if (isConsultationMode)
+                            mOption(
+                              ic_dumbbell,
+                              languages.lblConsultationBooking,
+                              () {
+                                const ConsultationBookingScreen()
+                                    .launch<void>(context);
+                              },
+                              context,
+                              requireLogin: true,
+                            ),
                           const Divider(
                             height: 0,
                             color: grayColor,
-                          ).visible(userStore.isLoggedIn && isSubscriptionEnabled),
+                          ).visible(
+                            userStore.isLoggedIn &&
+                                (isSubscriptionEnabled || isConsultationMode),
+                          ),
                           mOption(
                             ic_fav_outline,
                             languages.lblFavoriteWorkoutAndNutristions,

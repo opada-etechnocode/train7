@@ -205,8 +205,10 @@ abstract class UserStoreBase with Store {
     String val, {
     bool isInitialization = false,
   }) async {
-    // Apple review mode keeps purchases/subscription UI off
-    final String effective = isApple ? '0' : val;
+    // Apple consultation mode keeps digital packages/subscription UI off
+    final bool appleLocked =
+        isApple || getBoolAsync(IS_APPLE_MODE);
+    final String effective = appleLocked ? '0' : val;
     subscription = effective;
     if (!isInitialization) await setValue(subscriptions, effective);
   }

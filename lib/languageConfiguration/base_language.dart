@@ -1056,6 +1056,25 @@ class BaseLanguage {
       _ugc('اضغط على يوم في التقويم لعرض التفاصيل', 'Tap a day to view details');
   String get lblPurchasesDisabled =>
       _ugc('الشراء غير متاح حالياً', 'Purchases are currently unavailable');
+  String get lblConsultationBooking =>
+      _ugc('حجز استشارة مع المدرب', 'Book a trainer consultation');
+  String get lblConsultationBookingSubtitle => _ugc(
+        'احجز جلسة استشارة مباشرة مع مدرب معتمد لمناقشة أهدافك وخطتك التدريبية.',
+        'Book a live consultation with a certified trainer to discuss your goals and training plan.',
+      );
+  String get lblConsultationDuration =>
+      _ugc('مدة الجلسة: 30 دقيقة', 'Session length: 30 minutes');
+  String get lblConsultationFee => _ugc('رسوم الاستشارة', 'Consultation fee');
+  String get lblBookConsultation =>
+      _ugc('تأكيد الحجز والدفع', 'Confirm booking & pay');
+  String get lblConsultationSuccess => _ugc(
+        'تم تأكيد حجز الاستشارة بنجاح. سيتواصل معك المدرب قريباً.',
+        'Consultation booked successfully. Your trainer will contact you soon.',
+      );
+  String get lblConsultationIncludes => _ugc(
+        'تشمل الجلسة تقييماً سريعاً لأهدافك ونصائح مخصصة للتدريب والتغذية.',
+        'Includes a quick goals assessment and personalized training & nutrition tips.',
+      );
   String get lblUgcPrograms => _ugc('البرامج', 'Programs');
   String get lblUgcWorkouts => _ugc('التمارين', 'Workouts');
   String get lblUgcDiets => _ugc('الحميات', 'Diets');

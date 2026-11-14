@@ -23,7 +23,9 @@ class DashboardBottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isDark = appStore.isDarkMode;
-    final bool hidePurchaseFab = !isPurchaseEnabled;
+    // Packages when allowed; consultation FAB when is_apple.
+    final bool hidePurchaseFab =
+        !(isPurchaseEnabled || isConsultationMode);
     final Color barColor = isDark ? const Color(0xFF12151C) : Colors.white;
     final Color inactive = isDark ? Colors.white54 : const Color(0xFF8A8A8A);
 
@@ -102,7 +104,7 @@ class DashboardBottomNavBar extends StatelessWidget {
                   ),
                 ],
               ),
-              // FAB opens paid subscriptions — hide on iOS / Apple mode
+              // FAB: packages normally, or trainer consultation in Apple mode
               if (!hidePurchaseFab)
                 Positioned(
                   top: -15,
@@ -111,15 +113,21 @@ class DashboardBottomNavBar extends StatelessWidget {
                     child: Container(
                       width: 50,
                       height: 50,
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: const LinearGradient(
+                        gradient: LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                           colors: [primaryLightColor, primaryColor],
                         ),
                       ),
-                      child: const Icon(Icons.add, color: Colors.black, size: 24),
+                      child: Icon(
+                        isConsultationMode
+                            ? Icons.support_agent_rounded
+                            : Icons.add,
+                        color: Colors.black,
+                        size: 24,
+                      ),
                     ),
                   ),
                 ),

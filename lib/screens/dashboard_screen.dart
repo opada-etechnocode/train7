@@ -372,14 +372,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           mCurrentIndex = index;
         });
       },
-      onFabTap: () {
-        if (!isPurchaseEnabled) return;
-        if (userStore.isLoggedIn) {
-          const SubscriptionDetailScreen().launch<void>(context);
-        } else {
-          const SignInScreen().launch<void>(context);
-        }
-      },
+      onFabTap: () => openMonetizationEntry(context),
     ),
   );
 }

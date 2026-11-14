@@ -50,8 +50,12 @@ class MyFatoorahPaymentService {
     required num amount,
     String? token,
     bool isTest = MYFATOORAH_IS_TEST,
+    /// When true, payment is allowed in Apple consultation mode (not for packages).
+    bool allowConsultation = false,
   }) async {
-    if (!isPurchaseEnabled) {
+    final bool allowed =
+        isPurchaseEnabled || (allowConsultation && isConsultationMode);
+    if (!allowed) {
       toast(languages.lblPurchasesDisabled);
       return const MyFatoorahPaymentResult(
         success: false,

@@ -16,8 +16,16 @@ class _SubscribeScreenState extends State<SubscribeScreen> {
     super.initState();
     if (!isPurchaseEnabled) {
       afterBuildCreated(() {
-        toast(languages.lblPurchasesDisabled);
-        finish(context);
+        if (isConsultationMode) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute<void>(
+              builder: (_) => const ConsultationBookingScreen(),
+            ),
+          );
+        } else {
+          toast(languages.lblPurchasesDisabled);
+          finish(context);
+        }
       });
       return;
     }

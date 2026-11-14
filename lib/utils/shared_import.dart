@@ -367,6 +367,7 @@ export '../screens/sign_in_screen.dart';
 export '../screens/sign_up_screen.dart';
 export '../screens/splash_screen.dart';
 export '../screens/steps_count_screen.dart';
+export '../screens/consultation_booking_screen.dart';
 export '../screens/subscribe_screen.dart';
 export '../screens/subscription_detail_screen.dart';
 export '../screens/terms_and_conditions_screen.dart';
