@@ -207,7 +207,14 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (context, snapshot) {
           if (snapshot.hasData) {
             final DashboardResponse? mDashboardResponse = snapshot.data;
-            userStore.setSubscription(mDashboardResponse?.subscription ?? '');
+            // Never re-enable packages while Apple consultation mode is on.
+            if (isAppleMode) {
+              userStore.setSubscription('0');
+            } else {
+              userStore.setSubscription(
+                mDashboardResponse?.subscription ?? '',
+              );
+            }
 
             return SingleChildScrollView(
               physics: const BouncingScrollPhysics(),

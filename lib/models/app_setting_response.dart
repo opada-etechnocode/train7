@@ -67,14 +67,7 @@ class AppSettingResponse {
         : null;
     loginEnable = json['login_enable'];
     subscription = json['subscription'];
-    final dynamic apple = json['is_apple'];
-    if (apple is int) {
-      isApple = apple;
-    } else if (apple != null) {
-      isApple = int.tryParse(apple.toString()) ?? 0;
-    } else {
-      isApple = 0;
-    }
+    isApple = _parseIsAppleFlag(json['is_apple']);
     crispChat = json['crisp_chat'] != null
         ? CrispChat.fromJson(json['crisp_chat'])
         : null;
@@ -218,4 +211,14 @@ class Pages {
     data['url'] = url;
     return data;
   }
+}
+
+/// Accepts 1/"1"/true/"true" from get-appsetting `is_apple`.
+int _parseIsAppleFlag(dynamic raw) {
+  if (raw == null) return 0;
+  if (raw is bool) return raw ? 1 : 0;
+  if (raw is num) return raw.toInt() == 1 ? 1 : 0;
+  final String s = raw.toString().trim().toLowerCase();
+  if (s == '1' || s == 'true' || s == 'yes') return 1;
+  return int.tryParse(s) == 1 ? 1 : 0;
 }

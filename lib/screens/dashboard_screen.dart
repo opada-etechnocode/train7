@@ -74,6 +74,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     LiveStream().on("LANGUAGE", (dynamic s) {
       setState(() {});
     });
+    LiveStream().on(APPLE_MODE_CHANGED, (dynamic _) {
+      if (mounted) setState(() {});
+    });
     handleColdStartNotification();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       AppRuntime.isUiReady = true;
@@ -272,7 +275,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           case "subscription_system":
             {
               log("--------204>>>${value.data![i].value.toString()}");
-              userStore.setSubscription(value.data![i].value.toString());
+              // Do not re-enable packages while Apple consultation mode is on.
+              if (!isAppleMode) {
+                userStore.setSubscription(value.data![i].value.toString());
+              } else {
+                userStore.setSubscription('0');
+              }
             }
         }
       }

@@ -18,25 +18,28 @@ class SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _bootstrap() async {
-    // Cap total wait so splash never hangs on network / permissions
-    await Future.any<void>([
-      _warmup(),
-      Future<void>.delayed(const Duration(seconds: 2)),
-    ]);
+    // Must finish Apple-mode settings before leaving splash.
+    // Previous Future.any(2s) raced ahead on slow iOS/TestFlight networks.
+    await _warmup();
     await _goNext();
   }
 
   Future<void> _warmup() async {
-    // Apply cached Apple mode immediately (updated from API below)
+    // Apply cached Apple mode immediately, then refresh from API.
     userStore.isApple = getBoolAsync(IS_APPLE_MODE);
     try {
       final AppSettingResponse value = await getAppSettingApi().timeout(
-        const Duration(seconds: 2),
+        const Duration(seconds: 8),
       );
       await applyAppleModeFromSettings(value);
       await userStore.setLoginRequired(value.loginEnable?.validate() == '1');
+      log(
+        'Splash is_apple=${value.isApple} mode=$isAppleMode '
+        'purchase=$isPurchaseEnabled',
+      );
     } catch (e) {
       log('getAppSettingApi: $e');
+      userStore.isApple = getBoolAsync(IS_APPLE_MODE);
     }
 
     defaultServerLanguageData = localLanguages;

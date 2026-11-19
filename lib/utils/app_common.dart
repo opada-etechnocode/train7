@@ -258,6 +258,11 @@ Future<void> applyAppleModeFromSettings(AppSettingResponse value) async {
   } else {
     await userStore.setSubscription(value.subscription.validate());
   }
+  log(
+    'applyAppleMode is_apple=${value.isApple} mode=$isAppleMode '
+    'subscription=${userStore.subscription}',
+  );
+  LiveStream().emit(APPLE_MODE_CHANGED, apple);
 }
 
 /// Opens packages when allowed, otherwise consultation booking in Apple mode.
