@@ -43,7 +43,16 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen>
     mFNameCont = widget.userDetails.firstName ?? '';
     mLNameCont = widget.userDetails.lastName ?? '';
     profileImg = widget.userDetails.profileImage ?? '';
-    getPostList();
+
+    if (UgcSafetyService.isUserBlocked(widget.userDetails.id)) {
+      afterBuildCreated(() {
+        toast(languages.lblUserBlocked);
+        if (mounted) finish(context);
+      });
+    } else {
+      getPostList();
+    }
+
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 300),
@@ -57,6 +66,14 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen>
           page++;
           getPostList();
         }
+      }
+    });
+
+    LiveStream().on(UGC_USER_BLOCKED, (dynamic userId) {
+      final int blockedId =
+          userId is int ? userId : int.tryParse('$userId') ?? 0;
+      if (blockedId == widget.userDetails.id && mounted) {
+        finish(context);
       }
     });
   }
@@ -81,8 +98,9 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen>
             log("-------93>>>fddfdfdfdf");
             mPostList.clear();
           }
-          final Iterable<dynamic> it = value.data ?? [];
-          it.map((e) => mPostList.add(e)).toList();
+          final Iterable<PostData> it = (value.data ?? <PostData>[])
+              .where((e) => !UgcSafetyService.isPostBlocked(e));
+          mPostList.addAll(it);
           heartVisibleList = List.generate(
             mPostList.length,
             (_) => ValueNotifier(false),
@@ -114,7 +132,14 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen>
         child: Stack(
           children: [
             Container(height: context.height() * 0.4, color: primaryColor),
-            OtherUserProfileAppbar(title: languages.lblProfile),
+            OtherUserProfileAppbar(
+              title: languages.lblProfile,
+              user: widget.userDetails,
+              onBlocked: () {
+                mPostList.clear();
+                setState(() {});
+              },
+            ),
             Container(
               margin: EdgeInsets.only(top: context.height() * 0.2),
               height: context.height() * 0.4,

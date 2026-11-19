@@ -155,13 +155,19 @@ class PostCardWidget extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       color: primaryOpacity,
       itemBuilder: (BuildContext context) => [
-        if (users?.id != userStore.userId)
+        if (users?.id != userStore.userId) ...[
           PopupMenuItem(
             height: 38,
             onTap: () {
-              post.showAnimatedDialog(context, postData.id, () {
-                onRefresh?.call();
-              });
+              post.showAnimatedDialog(
+                context,
+                postData.id,
+                () {
+                  onRefresh?.call();
+                },
+                authorUserId: users?.id ?? postData.userId,
+                authorName: users?.displayName,
+              );
             },
             value: 1,
             child: Text(
@@ -169,6 +175,26 @@ class PostCardWidget extends StatelessWidget {
               style: primaryTextStyle(color: scaffoldColorDark),
             ),
           ),
+          PopupMenuItem(
+            height: 38,
+            onTap: () {
+              final int? uid = users?.id ?? postData.userId;
+              if (uid == null) return;
+              post.blockAuthor(
+                context: context,
+                userId: uid,
+                userName: users?.displayName,
+                postingId: postData.id,
+                onDone: () => onRefresh?.call(),
+              );
+            },
+            value: 4,
+            child: Text(
+              languages.lblBlockUser,
+              style: primaryTextStyle(color: scaffoldColorDark),
+            ),
+          ),
+        ],
         if (users?.id == userStore.userId) ...[
           PopupMenuItem(
             height: 38,

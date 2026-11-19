@@ -57,6 +57,21 @@ class _CommunityScreenState extends State<CommunityScreen>
       }
     });
 
+    LiveStream().on(UGC_USER_BLOCKED, (dynamic userId) {
+      if (!mounted) return;
+      final int blockedId = userId is int ? userId : int.tryParse('$userId') ?? 0;
+      mPostList.removeWhere(
+        (p) => (p.userId ?? p.users?.id) == blockedId,
+      );
+      setState(() {});
+    });
+    LiveStream().on(UGC_CONTENT_REPORTED, (dynamic postId) {
+      if (!mounted) return;
+      final int id = postId is int ? postId : int.tryParse('$postId') ?? 0;
+      mPostList.removeWhere((p) => p.id == id);
+      setState(() {});
+    });
+
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 300),
@@ -68,6 +83,8 @@ class _CommunityScreenState extends State<CommunityScreen>
 
   @override
   void dispose() {
+    LiveStream().dispose(UGC_USER_BLOCKED);
+    LiveStream().dispose(UGC_CONTENT_REPORTED);
     _controller.dispose();
     scrollController.dispose();
     likeComment.scrollControllerComment.dispose();
@@ -96,8 +113,9 @@ class _CommunityScreenState extends State<CommunityScreen>
             log("-------93>>>fddfdfdfdf");
             mPostList.clear();
           }
-          final Iterable<dynamic> it = value.data ?? [];
-          it.map((e) => mPostList.add(e)).toList();
+          final Iterable<PostData> it = (value.data ?? <PostData>[])
+              .where((e) => !UgcSafetyService.isPostBlocked(e));
+          mPostList.addAll(it);
           heartVisibleList = List.generate(
             mPostList.length,
             (_) => ValueNotifier(false),

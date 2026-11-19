@@ -15,6 +15,7 @@ class _SignInScreenState extends State<SignInScreen> {
 
   FocusNode mEmailFocus = FocusNode();
   FocusNode mPassFocus = FocusNode();
+  bool _acceptedUgcTerms = false;
 
   @override
   void initState() {
@@ -39,6 +40,7 @@ class _SignInScreenState extends State<SignInScreen> {
 
   Future<void> save() async {
     hideKeyboard(context);
+    if (!UgcTermsCheckbox.ensureAccepted(_acceptedUgcTerms)) return;
     final Map<String, dynamic> req = {
       'email': mEmailCont.text.trim(),
       'user_type': LoginUser,
@@ -47,6 +49,7 @@ class _SignInScreenState extends State<SignInScreen> {
     };
 
     if (mFormKey.currentState!.validate()) {
+      await UgcSafetyService.acceptUgcTerms();
       appStore.setLoading(true);
       await logInApi(req)
           .then((value) async {
@@ -116,6 +119,8 @@ class _SignInScreenState extends State<SignInScreen> {
 
   Future<void> googleLogin() async {
     hideKeyboard(context);
+    if (!UgcTermsCheckbox.ensureAccepted(_acceptedUgcTerms)) return;
+    await UgcSafetyService.acceptUgcTerms();
     appStore.setLoading(true);
     await signInWithGoogle()
         .then((user) async {
@@ -149,6 +154,8 @@ class _SignInScreenState extends State<SignInScreen> {
 
   Future<void> appleLogin() async {
     hideKeyboard(context);
+    if (!UgcTermsCheckbox.ensureAccepted(_acceptedUgcTerms)) return;
+    await UgcSafetyService.acceptUgcTerms();
     appStore.setLoading(true);
     await appleLogIn(context)
         .then((value) {
@@ -340,8 +347,12 @@ class _SignInScreenState extends State<SignInScreen> {
                           }),
                         ],
                       ),
-
-                      ENABLE_SOCIAL_LOGIN ? 24.height : 0.height,
+                      16.height,
+                      UgcTermsCheckbox(
+                        value: _acceptedUgcTerms,
+                        onChanged: (v) => setState(() => _acceptedUgcTerms = v),
+                      ),
+                      ENABLE_SOCIAL_LOGIN ? 24.height : 16.height,
                       AppButton(
                         text: languages.lblLogin,
                         width: context.width(),

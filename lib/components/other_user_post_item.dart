@@ -142,10 +142,32 @@ class OtherUserProfilePostItem extends StatelessWidget {
           PopupMenuItem(
             height: 38,
             onTap: () {
-              post.showAnimatedDialog(context, postData.id, onRefresh);
+              post.showAnimatedDialog(
+                context,
+                postData.id,
+                onRefresh,
+                authorUserId: postData.users?.id ?? postData.userId,
+                authorName: postData.users?.displayName,
+              );
             },
             value: 1,
             child: Text(languages.lblReportPost, style: primaryTextStyle(color: scaffoldColorDark)),
+          ),
+          PopupMenuItem(
+            height: 38,
+            onTap: () {
+              final int? uid = postData.users?.id ?? postData.userId;
+              if (uid == null) return;
+              post.blockAuthor(
+                context: context,
+                userId: uid,
+                userName: postData.users?.displayName,
+                postingId: postData.id,
+                onDone: onRefresh,
+              );
+            },
+            value: 4,
+            child: Text(languages.lblBlockUser, style: primaryTextStyle(color: scaffoldColorDark)),
           ),
         ],
         if (postData.users?.id == userStore.userId) ...[

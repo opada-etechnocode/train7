@@ -1075,6 +1075,61 @@ class BaseLanguage {
         'تشمل الجلسة تقييماً سريعاً لأهدافك ونصائح مخصصة للتدريب والتغذية.',
         'Includes a quick goals assessment and personalized training & nutrition tips.',
       );
+
+  // -------------------- Guideline 1.2 UGC safety --------------------
+  String get lblUgcEulaTitle =>
+      _ugc('شروط الاستخدام وسياسة المجتمع', 'Terms of Use & Community Policy');
+  String get lblUgcAgreePrefix =>
+      _ugc('أوافق على', 'I agree to the');
+  String get lblUgcAgreeSuffix => _ugc(
+        'وأقر بعدم التسامح مع المحتوى المسيء أو المستخدمين المسيئين.',
+        'and acknowledge there is zero tolerance for objectionable content or abusive users.',
+      );
+  String get lblUgcMustAcceptTerms => _ugc(
+        'يجب الموافقة على شروط الاستخدام وسياسة المجتمع للمتابعة.',
+        'You must agree to the Terms of Use & Community Policy to continue.',
+      );
+  String get lblUgcEulaIntro => _ugc(
+        'باستخدامك للتطبيق ومحتوى المستخدم (المنشورات والتعليقات والمجتمع) فإنك توافق على القواعد التالية.',
+        'By using the app and user-generated content (posts, comments, community), you agree to the following rules.',
+      );
+  String get lblUgcZeroToleranceTitle =>
+      _ugc('عدم التسامح مطلقاً', 'Zero tolerance');
+  String get lblUgcZeroToleranceBody => _ugc(
+        'لا تسامح مع المحتوى المسيء أو غير اللائق أو العنيف أو الجنسي أو التمييزي أو خطاب الكراهية أو التحرش أو التنمر أو أي سلوك مسيء تجاه المستخدمين الآخرين.',
+        'There is no tolerance for objectionable, inappropriate, violent, sexual, discriminatory, hateful, harassing, bullying, or otherwise abusive content or behavior toward other users.',
+      );
+  String get lblUgcReportTitle =>
+      _ugc('الإبلاغ عن المحتوى', 'Reporting content');
+  String get lblUgcReportBody => _ugc(
+        'يمكنك الإبلاغ عن أي منشور أو محتوى مسيء من قائمة المنشور. يصل البلاغ إلى فريق التطبيق للمراجعة.',
+        'You can flag any objectionable post or content from the post menu. Reports are sent to the app team for review.',
+      );
+  String get lblUgcBlockTitle =>
+      _ugc('حظر المستخدمين المسيئين', 'Blocking abusive users');
+  String get lblUgcBlockBody => _ugc(
+        'يمكنك حظر أي مستخدم مسيء. يُزال محتواه من موجزك فوراً، ويُشعر المطوّر بالحظر لمراجعته.',
+        'You can block any abusive user. Their content is removed from your feed instantly, and the developer is notified for review.',
+      );
+  String get lblUgcEnforcementTitle =>
+      _ugc('الإجراءات', 'Enforcement');
+  String get lblUgcEnforcementBody => _ugc(
+        'قد يؤدي انتهاك هذه السياسة إلى إزالة المحتوى أو تعليق الحساب أو إنهائه دون إشعار مسبق.',
+        'Violations may result in content removal, account suspension, or termination without prior notice.',
+      );
+  String get lblBlockUser => _ugc('حظر المستخدم', 'Block user');
+  String get lblBlockUserConfirm => _ugc(
+        'سيتم إخفاء محتوى هذا المستخدم من موجزك فوراً وإشعار فريق التطبيق.',
+        'This user’s content will be removed from your feed instantly and the app team will be notified.',
+      );
+  String get lblUserBlocked =>
+      _ugc('تم حظر المستخدم', 'User blocked');
+  String get lblReportSubmitted =>
+      _ugc('تم إرسال البلاغ', 'Report submitted');
+  String get lblReportComment =>
+      _ugc('الإبلاغ عن التعليق', 'Report comment');
+  String get lblAlsoBlockUser =>
+      _ugc('حظر هذا المستخدم أيضاً', 'Also block this user');
   String get lblUgcPrograms => _ugc('البرامج', 'Programs');
   String get lblUgcWorkouts => _ugc('التمارين', 'Workouts');
   String get lblUgcDiets => _ugc('الحميات', 'Diets');

@@ -122,6 +122,10 @@ const PrivacyPolicy = "privacyPolicy";
 const subscriptions = "subscription_system";
 const isLoginRequired = "login_required";
 const IS_APPLE_MODE = "IS_APPLE_MODE";
+const BLOCKED_USER_IDS = "BLOCKED_USER_IDS";
+const HAS_ACCEPTED_UGC_TERMS = "HAS_ACCEPTED_UGC_TERMS";
+const UGC_USER_BLOCKED = "UGC_USER_BLOCKED";
+const UGC_CONTENT_REPORTED = "UGC_CONTENT_REPORTED";
 
 //Ads
 const AdsBannerDetail_Show_Ads_On_Diet_Detail =

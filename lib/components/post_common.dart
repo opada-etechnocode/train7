@@ -112,8 +112,15 @@ class Post {
         });
   }
 
-  void showAnimatedDialog(BuildContext context, int? postId, VoidCallback fn) {
+  void showAnimatedDialog(
+    BuildContext context,
+    int? postId,
+    VoidCallback fn, {
+    int? authorUserId,
+    String? authorName,
+  }) {
     final TextEditingController textController = TextEditingController();
+    bool alsoBlock = false;
 
     showGeneralDialog(
       context: context,
@@ -121,50 +128,84 @@ class Post {
       barrierLabel: '',
       transitionDuration: const Duration(milliseconds: 400),
       pageBuilder: (BuildContext context, Animation<double> animation1, Animation<double> animation2) => PopScope(
-        child: AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-          title: Text(
-            languages.lblReports,
-            style: primaryTextStyle(
-              color: appStore.isDarkMode ? Colors.white : scaffoldColorDark,
+        child: StatefulBuilder(
+          builder: (context, setLocal) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
             ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                style: primaryTextStyle(
-                  color: appStore.isDarkMode ? Colors.white : scaffoldColorDark,
+            title: Text(
+              languages.lblReports,
+              style: primaryTextStyle(
+                color: appStore.isDarkMode ? Colors.white : scaffoldColorDark,
+              ),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  style: primaryTextStyle(
+                    color:
+                        appStore.isDarkMode ? Colors.white : scaffoldColorDark,
+                  ),
+                  controller: textController,
+                  decoration: InputDecoration(
+                    labelText: languages.lblRepoDes,
+                    border: const OutlineInputBorder(),
+                  ),
+                  maxLines: 3,
                 ),
-                controller: textController,
-                decoration: InputDecoration(
-                  labelText: languages.lblRepoDes,
-                  border: const OutlineInputBorder(),
-                ),
-                maxLines: 3,
+                if (authorUserId != null &&
+                    authorUserId != userStore.userId) ...[
+                  12.height,
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    activeColor: primaryColor,
+                    value: alsoBlock,
+                    title: Text(
+                      languages.lblAlsoBlockUser,
+                      style: secondaryTextStyle(size: 13),
+                    ),
+                    onChanged: (v) => setLocal(() => alsoBlock = v ?? false),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                },
+                child: Text(languages.lblCancel),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  if (textController.text.trim().isEmpty) return;
+                  final bool ok = await UgcSafetyService.reportContent(
+                    postingId: postId.validate(),
+                    reason: textController.text.trim(),
+                    authorUserId: authorUserId,
+                  );
+                  if (ok &&
+                      alsoBlock &&
+                      authorUserId != null &&
+                      authorUserId != userStore.userId) {
+                    await UgcSafetyService.blockUser(
+                      userId: authorUserId,
+                      userName: authorName,
+                      postingId: postId,
+                      reason: textController.text.trim(),
+                    );
+                    toast(languages.lblUserBlocked);
+                  }
+                  fn.call();
+                  if (!context.mounted) return;
+                  Navigator.of(context).pop();
+                },
+                child: Text(languages.lblReports),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: Text(languages.lblCancel),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                if (textController.text.trim().isNotEmpty) {
-                  await reportComment(textController.text.trim(), postId, fn);
-                  if (!context.mounted) return;
-                  Navigator.of(context).pop();
-                }
-              },
-              child: Text(languages.lblReports),
-            ),
-          ],
         ),
       ),
       transitionBuilder: (BuildContext context, Animation<double> animation1, Animation<double> animation2, Widget child) =>
@@ -175,17 +216,30 @@ class Post {
     );
   }
 
-  Future<void> reportComment(String? reason, int? postId, VoidCallback fn) async {
-    final Map<String, dynamic> req = {"posting_id": postId, "reason": reason};
-    await reportApi(req)
-        .then((value) {
-          toast(value.message.validate());
-          fn.call();
-          appStore.setLoading(false);
-        })
-        .catchError((Object e) {
-          appStore.setLoading(false);
-        });
+  Future<void> blockAuthor({
+    required BuildContext context,
+    required int userId,
+    String? userName,
+    int? postingId,
+    VoidCallback? onDone,
+  }) async {
+    await showConfirmDialogCustom(
+      context,
+      dialogType: DialogType.CONFIRMATION,
+      title: languages.lblBlockUser,
+      subTitle: languages.lblBlockUserConfirm,
+      positiveText: languages.lblBlockUser,
+      negativeText: languages.lblCancel,
+      onAccept: (ctx) async {
+        await UgcSafetyService.blockUser(
+          userId: userId,
+          userName: userName,
+          postingId: postingId,
+        );
+        toast(languages.lblUserBlocked);
+        onDone?.call();
+      },
+    );
   }
 
   Future<void> likePost(int? postingId) async {
@@ -550,16 +604,68 @@ class LikeComment {
                                           ],
                                         ).expand(),
                                         8.width,
-                                        if (mCommentList[i].userId ==
-                                                userStore.userId ||
-                                            isMyPost)
-                                          PopupMenuButton<int>(
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
-                                            color: primaryOpacity,
-                                            itemBuilder: (BuildContext context) => [
+                                        PopupMenuButton<int>(
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                          ),
+                                          color: primaryOpacity,
+                                          itemBuilder: (BuildContext context) {
+                                            final bool canModerate =
+                                                mCommentList[i].userId ==
+                                                        userStore.userId ||
+                                                    isMyPost;
+                                            if (!canModerate) {
+                                              final Post safety = Post();
+                                              return [
+                                                PopupMenuItem(
+                                                  onTap: () {
+                                                    safety.showAnimatedDialog(
+                                                      context,
+                                                      postId,
+                                                      () {},
+                                                      authorUserId:
+                                                          mCommentList[i]
+                                                              .userId,
+                                                      authorName:
+                                                          mCommentList[i]
+                                                              .users
+                                                              ?.displayName,
+                                                    );
+                                                  },
+                                                  value: 1,
+                                                  child: Text(
+                                                    languages.lblReportComment,
+                                                    style: primaryTextStyle(
+                                                      color: scaffoldColorDark,
+                                                    ),
+                                                  ),
+                                                ),
+                                                PopupMenuItem(
+                                                  onTap: () {
+                                                    final int? uid =
+                                                        mCommentList[i].userId;
+                                                    if (uid == null) return;
+                                                    safety.blockAuthor(
+                                                      context: context,
+                                                      userId: uid,
+                                                      userName: mCommentList[i]
+                                                          .users
+                                                          ?.displayName,
+                                                      postingId: postId,
+                                                    );
+                                                  },
+                                                  value: 4,
+                                                  child: Text(
+                                                    languages.lblBlockUser,
+                                                    style: primaryTextStyle(
+                                                      color: scaffoldColorDark,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ];
+                                            }
+                                            return [
                                               if (mCommentList[i].canEdit
                                                   .validate()) ...[
                                                 PopupMenuItem(
@@ -680,14 +786,15 @@ class LikeComment {
                                                   ],
                                                 ),
                                               ),
-                                            ],
-                                            child: Image.asset(
-                                              ic_menu,
-                                              height: 24,
-                                              width: 24,
-                                              color: primaryColor,
-                                            ),
+                                            ];
+                                          },
+                                          child: Image.asset(
+                                            ic_menu,
+                                            height: 24,
+                                            width: 24,
+                                            color: primaryColor,
                                           ),
+                                        ),
                                       ],
                                     ),
                                     8.height,

@@ -26,6 +26,7 @@ class _SignUpStep1ComponentState extends State<SignUpStep1Component> {
   FocusNode mLNameFocus = FocusNode();
   FocusNode mConfirmPassFocus = FocusNode();
   FocusNode mMobileNumberFocus = FocusNode();
+  bool _acceptedUgcTerms = false;
 
   @override
   void initState() {
@@ -240,16 +241,23 @@ class _SignUpStep1ComponentState extends State<SignUpStep1Component> {
               return null;
             },
           ).visible(getBoolAsync(IS_OTP) != true),
+          16.height,
+          UgcTermsCheckbox(
+            value: _acceptedUgcTerms,
+            onChanged: (v) => setState(() => _acceptedUgcTerms = v),
+          ),
           24.height,
           AppButton(
             text: languages.lblNext,
             width: context.width(),
             color: primaryColor,
-            onTap: () {
+            onTap: () async {
               log("--------217>>>${mMobileNumberCont.text}");
               log("--------218>>>$dialCode");
+              if (!UgcTermsCheckbox.ensureAccepted(_acceptedUgcTerms)) return;
               if (mFormKey.currentState!.validate()) {
                 hideKeyboard(context);
+                await UgcSafetyService.acceptUgcTerms();
                 userStore.setFirstName(mFNameCont.text);
                 userStore.setLastName(mLNameCont.text);
                 if (getBoolAsync(IS_OTP) != true) {
