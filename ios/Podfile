@@ -46,8 +46,10 @@ end
 
 post_install do |installer|
   installer.pods_project.targets.each do |target|
+    # Set every config to the same target FIRST. Mixing 15.0 with the pod
+    # default 9.0 makes flutter_additional_ios_build_settings raise:
+    # Consistency issue: IPHONEOS_DEPLOYMENT_TARGET has multiple values.
     target.build_configurations.each do |config|
-      flutter_additional_ios_build_settings(target)
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
       config.build_settings['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO'
       config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= [
@@ -61,5 +63,6 @@ post_install do |installer|
         'PERMISSION_SENSORS=1'
       ]
     end
+    flutter_additional_ios_build_settings(target)
   end
 end
