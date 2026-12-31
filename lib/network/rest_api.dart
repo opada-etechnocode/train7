@@ -132,6 +132,8 @@ Future<WorkoutResponse> getWorkoutListApi(
   bool? isFav,
   bool? isAssign, {
   int? page = 1,
+  String? programKind,
+  String? planType,
 }) async {
   if (isAssign == true) {
     return WorkoutResponse.fromJson(
@@ -139,21 +141,25 @@ Future<WorkoutResponse> getWorkoutListApi(
         await buildHttpResponse('assign-workout-list?page=$page'),
       ),
     );
-  } else {
-    if (isFav != true) {
-      return WorkoutResponse.fromJson(
-        await (handleResponse(
-          await buildHttpResponse("workout-list?page=$page"),
-        )),
-      );
-    } else {
-      return WorkoutResponse.fromJson(
-        await handleResponse(
-          await buildHttpResponse('get-favourite-workout?page=$page'),
-        ),
-      );
-    }
+  } else if (isFav == true) {
+    return WorkoutResponse.fromJson(
+      await handleResponse(
+        await buildHttpResponse('get-favourite-workout?page=$page'),
+      ),
+    );
   }
+  final List<String> q = ['page=$page'];
+  if (programKind != null && programKind.isNotEmpty) {
+    q.add('program_kind=$programKind');
+  }
+  if (planType != null && planType.isNotEmpty) {
+    q.add('plan_type=$planType');
+  }
+  return WorkoutResponse.fromJson(
+    await handleResponse(
+      await buildHttpResponse('workout-list?${q.join('&')}'),
+    ),
+  );
 }
 
 Future<WorkoutTypeResponse> getWorkoutTypeListApi({
@@ -237,6 +243,7 @@ Future<DietResponse> getDietApi(
   bool? isAssign = false,
   bool? isFav = false,
   int? categoryId,
+  String? programKind,
 }) async {
   if (isFav == true) {
     return DietResponse.fromJson(
@@ -258,6 +265,8 @@ Future<DietResponse> getDietApi(
         ),
       )),
     );
+  } else if (programKind != null && programKind.isNotEmpty) {
+    return getDietListByKind(programKind: programKind, page: page ?? 1);
   } else {
     return DietResponse.fromJson(
       await (handleResponse(
@@ -285,7 +294,7 @@ Future<ExerciseResponse> getExerciseApi({
   int? id,
   bool? isLevel = false,
   bool? isEquipment = false,
-  var ids,
+  dynamic ids,
   bool? isFilter = false,
 }) async {
   if (mSearchValue.isEmptyOrNull) {
@@ -417,9 +426,21 @@ Future<ProductResponse> getProductApi({
   }
 }
 
-Future<UserResponse> getUserDataApi({int? id}) async => UserResponse.fromJson(
-  await (handleResponse(await buildHttpResponse("user-detail?id=$id"))),
-);
+Future<UserResponse> getUserDataApi({int? id}) async {
+  try {
+    return UserResponse.fromJson(
+      await handleResponse(
+        await buildHttpResponse('user-profile-detail'),
+      ),
+    );
+  } on Object catch (_) {
+    return UserResponse.fromJson(
+      await handleResponse(
+        await buildHttpResponse('user-detail?id=$id'),
+      ),
+    );
+  }
+}
 
 Future<UserResponse> setReminderSettingsApi(Map<String, dynamic> req) async =>
     UserResponse.fromJson(
@@ -669,6 +690,19 @@ Future<SubscribeProgramResponse> cancelPlanApi(Map<String, dynamic> req) async =
       await handleResponse(
         await buildHttpResponse(
           'cancel-subscription',
+          request: req,
+          method: HttpMethod.POST,
+        ),
+      ),
+    );
+
+/// Client requests a workout/diet plan within package limits.
+/// Backend endpoint: POST `program-request`
+Future<FitnessBaseResponse> requestProgramApi(Map<String, dynamic> req) async =>
+    FitnessBaseResponse.fromJson(
+      await handleResponse(
+        await buildHttpResponse(
+          'program-request',
           request: req,
           method: HttpMethod.POST,
         ),
@@ -1466,6 +1500,136 @@ Future<WorkoutTypeResponse> getUserWorkoutTypeListApi({
   if (title.validate().isNotEmpty) url += '&title=$title';
   return WorkoutTypeResponse.fromJson(
     await handleResponse(await buildHttpResponse(url)),
+  );
+}
+
+Future<CheckInPendingResponse> getCheckInHistoryApi({
+  String? status,
+  String? planType,
+}) async {
+  final List<String> q = [];
+  if (status != null && status.isNotEmpty) q.add('status=$status');
+  if (planType != null && planType.isNotEmpty) q.add('plan_type=$planType');
+  final String suffix = q.isEmpty ? '' : '?${q.join('&')}';
+  return CheckInPendingResponse.fromJson(
+    await handleResponse(await buildHttpResponse('check-in-history$suffix')),
+  );
+}
+
+// -------------------- Trainer chat --------------------
+Future<TrainerChatListResponse> getTrainerChatListApi({
+  int? afterId,
+  String? planType,
+  int? planId,
+}) async {
+  final List<String> q = [];
+  if (afterId != null) q.add('after_id=$afterId');
+  if (planType != null && planType.isNotEmpty) q.add('plan_type=$planType');
+  if (planId != null) q.add('plan_id=$planId');
+  final String suffix = q.isEmpty ? '' : '?${q.join('&')}';
+  return TrainerChatListResponse.fromJson(
+    await handleResponse(await buildHttpResponse('trainer-chat-list$suffix')),
+  );
+}
+
+Future<FitnessBaseResponse> sendTrainerChatApi(Map<String, dynamic> req) async =>
+    FitnessBaseResponse.fromJson(
+      await handleResponse(
+        await buildHttpResponse(
+          'trainer-chat-send',
+          request: req,
+          method: HttpMethod.POST,
+        ),
+      ),
+    );
+
+Future<TrainerChatUnreadResponse> getTrainerChatUnreadApi() async =>
+    TrainerChatUnreadResponse.fromJson(
+      await handleResponse(await buildHttpResponse('trainer-chat-unread')),
+    );
+
+// -------------------- Guest lead (ads targeting) --------------------
+/// Backend endpoint: POST `guest-phone` (no auth)
+Future<GuestPhoneResponse> saveGuestPhoneApi(Map<String, dynamic> req) async =>
+    GuestPhoneResponse.fromJson(
+      await handleResponse(
+        await buildHttpResponse(
+          'guest-phone',
+          request: req,
+          method: HttpMethod.POST,
+        ),
+      ),
+    );
+
+// -------------------- Check-in --------------------
+Future<CheckInPendingResponse> getCheckInPendingApi() async =>
+    CheckInPendingResponse.fromJson(
+      await handleResponse(await buildHttpResponse('check-in-pending')),
+    );
+
+Future<CheckInDetailResponse> getCheckInDetailApi(int id) async =>
+    CheckInDetailResponse.fromJson(
+      await handleResponse(
+        await buildHttpResponse('check-in-detail?id=$id'),
+      ),
+    );
+
+Future<FitnessBaseResponse> submitCheckInApi(Map<String, dynamic> req) async =>
+    FitnessBaseResponse.fromJson(
+      await handleResponse(
+        await buildHttpResponse(
+          'check-in-submit',
+          request: req,
+          method: HttpMethod.POST,
+        ),
+      ),
+    );
+
+// -------------------- Diet detail (meals + days) --------------------
+Future<DietDetailResponse> getDietDetailApi(int id) async {
+  dynamic raw;
+  try {
+    raw = await handleResponse(
+      await buildHttpResponse('diet-detail?id=$id'),
+    );
+  } on Object catch (_) {
+    raw = await handleResponse(
+      await buildHttpResponse(
+        'diet-detail',
+        request: {'id': id},
+        method: HttpMethod.POST,
+      ),
+    );
+  }
+  return DietDetailResponse.fromJson(Map<String, dynamic>.from(raw as Map));
+}
+
+Future<DietDetailResponse> getDietMealListApi(int dietId) async {
+  final dynamic raw = await handleResponse(
+    await buildHttpResponse('diet-meal-list?diet_id=$dietId'),
+  );
+  final Map<String, dynamic> map = Map<String, dynamic>.from(raw as Map);
+  // Normalize: data[] may be meals
+  if (map['meals'] == null && map['data'] is List) {
+    map['meals'] = map['data'];
+  }
+  return DietDetailResponse.fromJson(map);
+}
+
+Future<DietResponse> getDietListByKind({
+  String? programKind,
+  int page = 1,
+  String? title,
+  int? categoryId,
+}) async {
+  final List<String> q = ['page=$page'];
+  if (programKind != null && programKind.isNotEmpty) {
+    q.add('program_kind=$programKind');
+  }
+  if (title != null && title.isNotEmpty) q.add('title=$title');
+  if (categoryId != null) q.add('categorydiet_id=$categoryId');
+  return DietResponse.fromJson(
+    await handleResponse(await buildHttpResponse('diet-list?${q.join('&')}')),
   );
 }
 

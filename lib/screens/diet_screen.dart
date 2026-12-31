@@ -398,10 +398,17 @@ class _DietScreenState extends State<DietScreen> with WidgetsBindingObserver {
           ],
         ),
       ).onTap(() {
-        if (userStore.isLoggedIn) {
-          const CalorieCalculatorScreen().launch<void>(context);
-        } else {
+        if (!userStore.isLoggedIn) {
           const SignInScreen().launch<void>(context);
+          return;
         }
+        if (isSubscriptionEnabled && !hasActiveSubscription) {
+          toast(languages.lblNeedSubscription);
+          openMonetizationEntry(context);
+          return;
+        }
+        CalorieCalculatorScreen(
+          foodRecognitionLimit: foodRecognitionLimitFromSubscription,
+        ).launch<void>(context);
       });
 }

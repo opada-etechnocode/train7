@@ -104,6 +104,10 @@ class ProgramModel {
   int? exerciseId;
   int? foodRecognitionLimit;
   num? followUpPrice;
+  bool? includesFollowUp;
+  bool? canEditWorkout;
+  int? workoutProgramsLimit;
+  int? dietProgramsLimit;
   String? imageUrl;
   DietModel? diet;
   ExerciseModel? exercise;
@@ -124,6 +128,10 @@ class ProgramModel {
     this.exerciseId,
     this.foodRecognitionLimit,
     this.followUpPrice,
+    this.includesFollowUp,
+    this.canEditWorkout,
+    this.workoutProgramsLimit,
+    this.dietProgramsLimit,
     this.imageUrl,
     this.diet,
     this.exercise,
@@ -157,12 +165,26 @@ class ProgramModel {
     exerciseId = _toInt(json['exercise_id']);
     foodRecognitionLimit = _toInt(json['food_recognition_limit']);
     followUpPrice = _toNum(json['follow_up_price']);
+    includesFollowUp = json['includes_follow_up'] == null
+        ? null
+        : (json['includes_follow_up'] == true ||
+            json['includes_follow_up'] == 1 ||
+            json['includes_follow_up'] == '1');
+    canEditWorkout = json['can_edit_workout'] == null
+        ? null
+        : (json['can_edit_workout'] == true ||
+            json['can_edit_workout'] == 1 ||
+            json['can_edit_workout'] == '1');
+    workoutProgramsLimit = _toInt(json['workout_programs_limit']);
+    dietProgramsLimit = _toInt(json['diet_programs_limit']);
     createdAt = json['created_at']?.toString();
     updatedAt = json['updated_at']?.toString();
+    imageUrl = json['package_image']?.toString() ??
+        json['image_url']?.toString();
 
     if (json['diet'] != null && json['diet'] is Map) {
       diet = DietModel.fromJson(Map<String, dynamic>.from(json['diet'] as Map));
-      imageUrl = diet?.dietImage;
+      imageUrl ??= diet?.dietImage;
     }
 
     if (json['exercise'] != null && json['exercise'] is Map) {
@@ -196,9 +218,30 @@ class ProgramModel {
     data['exercise_id'] = exerciseId;
     data['food_recognition_limit'] = foodRecognitionLimit;
     data['follow_up_price'] = followUpPrice;
+    data['includes_follow_up'] = includesFollowUp;
+    data['can_edit_workout'] = canEditWorkout;
+    data['workout_programs_limit'] = workoutProgramsLimit;
+    data['diet_programs_limit'] = dietProgramsLimit;
+    data['package_image'] = imageUrl;
     data['image_url'] = imageUrl;
     data['created_at'] = createdAt;
     data['updated_at'] = updatedAt;
     return data;
   }
+
+  /// Follow-up add-on is only offered when not already included.
+  bool get offersFollowUpAddon =>
+      includesFollowUp != true &&
+      followUpPrice != null &&
+      (followUpPrice ?? 0) > 0;
+
+  num totalPrice({required bool withFollowUp}) {
+    final num base = price ?? 0;
+    if (withFollowUp && offersFollowUpAddon) {
+      return base + (followUpPrice ?? 0);
+    }
+    return base;
+  }
+
+  String limitLabel(int? value) => value == null ? '∞' : '$value';
 }

@@ -4,38 +4,15 @@ class SubscriptionHistoryItem extends StatelessWidget {
   final SubscriptionPlan plan;
   final Color Function(String?) getTextColor;
   final Color Function(String?) getBgColor;
+  final VoidCallback? onCancel;
 
   const SubscriptionHistoryItem({
     super.key,
     required this.plan,
     required this.getTextColor,
     required this.getBgColor,
+    this.onCancel,
   });
-
-  Future<void> _openProgram(BuildContext context) async {
-    final int? programId = plan.programId;
-    if (programId == null) return;
-
-    appStore.setLoading(true);
-    try {
-      final ProgramResponse response = await getPrograms();
-      final List<ProgramModel> matches = response.data
-              ?.where((p) => p.id == programId)
-              .toList() ??
-          [];
-      appStore.setLoading(false);
-      if (matches.isEmpty) {
-        toast(languages.lblNoFoundData);
-        return;
-      }
-      if (context.mounted) {
-        await ProgramDetailScreen(program: matches.first).launch<void>(context);
-      }
-    } catch (e) {
-      appStore.setLoading(false);
-      toast(e.toString());
-    }
-  }
 
   String get _dateRange {
     try {
@@ -130,7 +107,10 @@ class SubscriptionHistoryItem extends StatelessWidget {
                     ),
                     6.width,
                     Expanded(
-                      child: Text(_dateRange, style: secondaryTextStyle(size: 12)),
+                      child: Text(
+                        _dateRange,
+                        style: secondaryTextStyle(size: 12),
+                      ),
                     ),
                     PriceWidget(
                       price: plan.totalAmount.validate().toStringAsFixed(2),
@@ -151,28 +131,73 @@ class SubscriptionHistoryItem extends StatelessWidget {
                       6.width,
                       Text(
                         languages.lblFollowUp,
-                        style: secondaryTextStyle(size: 12, color: primaryColor),
+                        style: secondaryTextStyle(
+                          size: 12,
+                          color: primaryColor,
+                        ),
                       ),
                     ],
                   ),
                 ],
                 14.height,
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: () => _openProgram(context),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: primaryColor,
-                      side: const BorderSide(color: primaryColor),
-                      shape: RoundedRectangleBorder(borderRadius: radius(12)),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    child: Text(
-                      languages.lblEnterProgram,
-                      style: boldTextStyle(color: primaryColor, size: 14),
+                if (plan.isActive) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      onPressed: () {
+                        const RequestProgramScreen().launch<void>(context);
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: primaryColor,
+                        side: const BorderSide(color: primaryColor),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: radius(12),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      child: Text(
+                        languages.lblRequestProgram,
+                        style: boldTextStyle(color: primaryColor, size: 14),
+                      ),
                     ),
                   ),
-                ),
+                  8.height,
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      onPressed: () {
+                        const AssignScreen().launch<void>(context);
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: primaryColor,
+                        side: BorderSide(
+                          color: primaryColor.withValues(alpha: 0.4),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: radius(12),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      child: Text(
+                        languages.lblMyPlans,
+                        style: boldTextStyle(color: primaryColor, size: 14),
+                      ),
+                    ),
+                  ),
+                  if (onCancel != null) ...[
+                    8.height,
+                    SizedBox(
+                      width: double.infinity,
+                      child: TextButton(
+                        onPressed: onCancel,
+                        child: Text(
+                          languages.lblCancelSubscription,
+                          style: boldTextStyle(color: RedColor, size: 13),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ],
             ),
           ),

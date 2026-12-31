@@ -1,6 +1,7 @@
 import '../service/ugc_plan_sync_service.dart';
 import '../utils/shared_import.dart';
 
+/// Single-form program creator: basics + per-day workout/diet with customize.
 class UgcProgramFormScreen extends StatefulWidget {
   final UgcProgramModel? program;
 
@@ -24,6 +25,7 @@ class _UgcProgramFormScreenState extends State<UgcProgramFormScreen> {
 
   List<WorkoutDetailModel> workouts = [];
   List<DietModel> diets = [];
+  List<ExerciseModel> exercises = [];
 
   bool get isEdit => widget.program?.id != null;
 
@@ -77,9 +79,11 @@ class _UgcProgramFormScreenState extends State<UgcProgramFormScreen> {
       final results = await Future.wait([
         getWorkoutListApi(false, false, page: 1),
         getSearchDietApi(mSearch: '', page: 1),
+        getExerciseListApi(page: 1),
       ]);
       workouts = (results[0] as WorkoutResponse).data ?? [];
       diets = (results[1] as DietResponse).data ?? [];
+      exercises = (results[2] as ExerciseResponse).data ?? [];
     } catch (e) {
       toast(e.toString());
     }
@@ -129,6 +133,22 @@ class _UgcProgramFormScreenState extends State<UgcProgramFormScreen> {
     }
   }
 
+  String _exerciseTitle(int? id) {
+    if (id == null) return languages.lblUgcSelectExercise;
+    for (final ExerciseModel e in exercises) {
+      if (e.id == id) return e.title.validate(value: '#$id');
+    }
+    return '#$id';
+  }
+
+  String _dietTitle(int? id) {
+    if (id == null) return '-';
+    for (final DietModel d in diets) {
+      if (d.id == id) return d.title.validate(value: '#$id');
+    }
+    return '#$id';
+  }
+
   Future<void> _pickStartDate() async {
     final DateTime now = DateTime.now();
     final DateTime? picked = await showDatePicker(
@@ -160,8 +180,8 @@ class _UgcProgramFormScreenState extends State<UgcProgramFormScreen> {
   }
 
   Future<void> _pickMealTime(_MealDraft meal) async {
-    final TimeOfDay initial = _parseTime(meal.timeCont.text) ??
-        const TimeOfDay(hour: 8, minute: 0);
+    final TimeOfDay initial =
+        _parseTime(meal.timeCont.text) ?? const TimeOfDay(hour: 8, minute: 0);
     final TimeOfDay? picked = await showTimePicker(
       context: context,
       initialTime: initial,
@@ -187,7 +207,6 @@ class _UgcProgramFormScreenState extends State<UgcProgramFormScreen> {
     setState(() {
       frequency = next;
       if (frequency == 'daily') {
-        // Keep only one repeating day template.
         while (days.length > 1) {
           days.removeLast().dispose();
         }
@@ -329,6 +348,36 @@ class _UgcProgramFormScreenState extends State<UgcProgramFormScreen> {
     );
   }
 
+  Widget _modeChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: selected
+                ? primaryColor
+                : primaryColor.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: boldTextStyle(
+              size: 12,
+              color: selected ? Colors.white : primaryColor,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _pickerField<T>({
     required String hint,
     required T? value,
@@ -429,6 +478,59 @@ class _UgcProgramFormScreenState extends State<UgcProgramFormScreen> {
     );
   }
 
+  Future<void> _pickExercise(_ExerciseDraft ex) async {
+    if (exercises.isEmpty) {
+      toast(languages.lblNoFoundData);
+      return;
+    }
+    final int? picked = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.scaffoldBackgroundColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: SizedBox(
+            height: context.height() * 0.7,
+            child: Column(
+              children: [
+                12.height,
+                Text(languages.lblUgcSelectExercise, style: boldTextStyle()),
+                8.height,
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: exercises.length,
+                    itemBuilder: (_, i) {
+                      final ExerciseModel e = exercises[i];
+                      return ListTile(
+                        leading: cachedImage(
+                          e.exerciseImage,
+                          width: 44,
+                          height: 44,
+                          fit: BoxFit.cover,
+                        ).cornerRadiusWithClipRRect(8),
+                        title: Text(
+                          e.title.validate(value: '#${e.id}'),
+                          style: primaryTextStyle(),
+                        ),
+                        onTap: () => Navigator.pop(ctx, e.id),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (picked != null) {
+      setState(() => ex.exerciseId = picked);
+    }
+  }
+
   Widget _mealCard(_DayDraft day, int mealIndex) {
     final _MealDraft meal = day.meals[mealIndex];
     final bool isDark = appStore.isDarkMode;
@@ -505,15 +607,11 @@ class _UgcProgramFormScreenState extends State<UgcProgramFormScreen> {
               spacing: 6,
               runSpacing: 6,
               children: meal.dietIds.map((id) {
-                String label = '#$id';
-                for (final DietModel d in diets) {
-                  if (d.id == id) {
-                    label = d.title.validate(value: '#$id');
-                    break;
-                  }
-                }
                 return Chip(
-                  label: Text(label, style: secondaryTextStyle(size: 11)),
+                  label: Text(
+                    _dietTitle(id),
+                    style: secondaryTextStyle(size: 11),
+                  ),
                   deleteIcon: const Icon(Icons.close, size: 14),
                   onDeleted: () => setState(() => meal.dietIds.remove(id)),
                 );
@@ -521,7 +619,10 @@ class _UgcProgramFormScreenState extends State<UgcProgramFormScreen> {
             ),
           ],
           10.height,
-          Text(languages.lblUgcOrNewDiet, style: secondaryTextStyle(size: 12)),
+          Text(
+            languages.lblUgcCustomizeDiet,
+            style: secondaryTextStyle(size: 12),
+          ),
           6.height,
           ...List.generate(meal.newDiets.length, (ni) {
             final _NewDietDraft nd = meal.newDiets[ni];
@@ -619,6 +720,28 @@ class _UgcProgramFormScreenState extends State<UgcProgramFormScreen> {
                       ),
                     ],
                   ),
+                  8.height,
+                  AppTextField(
+                    controller: nd.descCont,
+                    textFieldType: TextFieldType.MULTILINE,
+                    minLines: 2,
+                    maxLines: 3,
+                    decoration: defaultInputDecoration(
+                      context,
+                      hint: languages.lblDescription,
+                    ),
+                  ),
+                  8.height,
+                  AppTextField(
+                    controller: nd.ingredientsCont,
+                    textFieldType: TextFieldType.MULTILINE,
+                    minLines: 1,
+                    maxLines: 2,
+                    decoration: defaultInputDecoration(
+                      context,
+                      hint: languages.lblUgcIngredients,
+                    ),
+                  ),
                 ],
               ),
             );
@@ -633,6 +756,156 @@ class _UgcProgramFormScreenState extends State<UgcProgramFormScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _exerciseEditor(_DayDraft day) {
+    final bool isDark = appStore.isDarkMode;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ...List.generate(day.customExercises.length, (ei) {
+          final _ExerciseDraft ex = day.customExercises[ei];
+          return Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : lightDividerColor,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      '${languages.lblExercises} ${ei + 1}',
+                      style: boldTextStyle(size: 13),
+                    ).expand(),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () {
+                        setState(() {
+                          day.customExercises.removeAt(ei).dispose();
+                        });
+                      },
+                      icon: const Icon(Icons.close, size: 18, color: Colors.red),
+                    ),
+                  ],
+                ),
+                InkWell(
+                  onTap: () => _pickExercise(ex),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.12)
+                            : lightDividerColor,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.fitness_center_rounded,
+                          color: primaryColor,
+                          size: 18,
+                        ),
+                        8.width,
+                        Expanded(
+                          child: Text(
+                            _exerciseTitle(ex.exerciseId),
+                            style: primaryTextStyle(size: 13),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: primaryColor,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                10.height,
+                ...List.generate(ex.sets.length, (si) {
+                  final _SetDraft set = ex.sets[si];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Text(
+                          '${languages.lblUgcSet} ${si + 1}',
+                          style: secondaryTextStyle(size: 12),
+                        ).paddingRight(8),
+                        Expanded(
+                          child: AppTextField(
+                            controller: set.repsCont,
+                            textFieldType: TextFieldType.PHONE,
+                            keyboardType: TextInputType.number,
+                            decoration: defaultInputDecoration(
+                              context,
+                              hint: languages.lblUgcReps,
+                            ),
+                          ),
+                        ),
+                        8.width,
+                        Expanded(
+                          child: AppTextField(
+                            controller: set.weightCont,
+                            textFieldType: TextFieldType.PHONE,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: defaultInputDecoration(
+                              context,
+                              hint: languages.lblUgcWeight,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () {
+                            if (ex.sets.length <= 1) return;
+                            setState(() => ex.sets.removeAt(si).dispose());
+                          },
+                          icon: const Icon(Icons.remove_circle_outline, size: 18),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+                TextButton.icon(
+                  onPressed: () => setState(() => ex.sets.add(_SetDraft())),
+                  icon: const Icon(Icons.add, size: 16, color: primaryColor),
+                  label: Text(
+                    languages.lblUgcAddSet,
+                    style: boldTextStyle(size: 12, color: primaryColor),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+        AppButton(
+          text: languages.lblUgcAddExercise,
+          color: primaryColor.withValues(alpha: 0.12),
+          textColor: primaryColor,
+          elevation: 0,
+          height: 40,
+          width: context.width(),
+          onTap: () => setState(() => day.customExercises.add(_ExerciseDraft())),
+        ),
+      ],
     );
   }
 
@@ -721,8 +994,9 @@ class _UgcProgramFormScreenState extends State<UgcProgramFormScreen> {
                         color: primaryColor,
                       ),
                     ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? languages.lblUgcPickDate : null,
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? languages.lblUgcPickDate
+                        : null,
                   ),
                   12.height,
                 ],
@@ -748,27 +1022,84 @@ class _UgcProgramFormScreenState extends State<UgcProgramFormScreen> {
                   onChanged: (v) => setState(() => d.type = v ?? 'workout'),
                 ),
                 if (needsWorkout) ...[
-                  12.height,
-                  _fieldLabel(languages.lblUgcSelectWorkout),
-                  _pickerField<int>(
-                    hint: languages.lblUgcSelectWorkout,
-                    value: d.workoutId,
-                    icon: Icons.fitness_center_rounded,
-                    items: workouts
-                        .where((w) => w.id != null)
-                        .map(
-                          (w) => DropdownMenuItem(
-                            value: w.id,
-                            child: Text(
-                              w.title.validate(value: '#${w.id}'),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) => setState(() => d.workoutId = v),
+                  14.height,
+                  _fieldLabel(languages.lblUgcWorkoutMode),
+                  Row(
+                    children: [
+                      _modeChip(
+                        label: languages.lblUgcExistingWorkout,
+                        selected: !d.useCustomExercises,
+                        onTap: () => setState(() {
+                          d.useCustomExercises = false;
+                        }),
+                      ),
+                      8.width,
+                      _modeChip(
+                        label: languages.lblUgcCustomizeExercises,
+                        selected: d.useCustomExercises,
+                        onTap: () => setState(() {
+                          d.useCustomExercises = true;
+                          if (d.customExercises.isEmpty) {
+                            d.customExercises.add(_ExerciseDraft());
+                          }
+                        }),
+                      ),
+                    ],
                   ),
+                  12.height,
+                  if (!d.useCustomExercises)
+                    _pickerField<int>(
+                      hint: languages.lblUgcSelectWorkout,
+                      value: d.workoutId,
+                      icon: Icons.fitness_center_rounded,
+                      items: workouts
+                          .where((w) => w.id != null)
+                          .map(
+                            (w) => DropdownMenuItem(
+                              value: w.id,
+                              child: Text(
+                                w.title.validate(value: '#${w.id}'),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) => setState(() => d.workoutId = v),
+                    )
+                  else
+                    _exerciseEditor(d),
                 ],
+                14.height,
+                _fieldLabel(languages.lblUgcDayDiet),
+                _pickerField<int>(
+                  hint: languages.lblUgcDayDiet,
+                  value: d.dietId,
+                  icon: Icons.restaurant_menu_rounded,
+                  items: diets
+                      .where((x) => x.id != null)
+                      .map(
+                        (x) => DropdownMenuItem(
+                          value: x.id,
+                          child: Text(
+                            x.title.validate(value: '#${x.id}'),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) => setState(() => d.dietId = v),
+                ),
+                if (d.dietId != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      onPressed: () => setState(() => d.dietId = null),
+                      child: Text(
+                        languages.lblCancel,
+                        style: secondaryTextStyle(color: primaryColor),
+                      ),
+                    ),
+                  ),
                 12.height,
                 Row(
                   children: [
@@ -810,8 +1141,10 @@ class _UgcProgramFormScreenState extends State<UgcProgramFormScreen> {
                 16.height,
                 Row(
                   children: [
-                    Text(languages.lblUgcMeals, style: boldTextStyle(size: 14))
-                        .expand(),
+                    Text(
+                      languages.lblUgcMealsSection,
+                      style: boldTextStyle(size: 14),
+                    ).expand(),
                     TextButton.icon(
                       onPressed: () =>
                           setState(() => d.meals.add(_MealDraft())),
@@ -1015,50 +1348,76 @@ class _DayDraft {
   String type;
   int dayOfWeek;
   int? workoutId;
+  int? dietId;
+  bool useCustomExercises;
   late TextEditingController dateCont;
   late TextEditingController waterCont;
   late TextEditingController stepsCont;
   final List<_MealDraft> meals = [];
+  final List<_ExerciseDraft> customExercises = [];
 
   _DayDraft({
     required this.type,
     this.dayOfWeek = 1,
     String? specificDate,
     this.workoutId,
+    this.dietId,
+    this.useCustomExercises = false,
     int? water,
     int? steps,
     List<_MealDraft>? initialMeals,
+    List<_ExerciseDraft>? initialExercises,
   }) {
     dateCont = TextEditingController(text: specificDate ?? '');
     waterCont = TextEditingController(text: '${water ?? 3000}');
     stepsCont = TextEditingController(text: '${steps ?? 10000}');
     if (initialMeals != null) meals.addAll(initialMeals);
+    if (initialExercises != null) customExercises.addAll(initialExercises);
   }
 
-  factory _DayDraft.fromModel(UgcProgramDay d) => _DayDraft(
-        type: d.type ?? 'workout',
-        dayOfWeek: d.dayOfWeek ?? 1,
-        specificDate: d.specificDate,
-        workoutId: d.workoutId,
-        water: d.waterGoalMl,
-        steps: d.stepsGoal,
-        initialMeals: (d.dailyMails ?? [])
-            .map(_MealDraft.fromModel)
-            .toList(),
-      );
+  factory _DayDraft.fromModel(UgcProgramDay d) {
+    final bool custom = (d.exercises?.isNotEmpty ?? false);
+    return _DayDraft(
+      type: d.type ?? 'workout',
+      dayOfWeek: d.dayOfWeek ?? 1,
+      specificDate: d.specificDate,
+      workoutId: d.workoutId,
+      dietId: d.dietId,
+      useCustomExercises: custom,
+      water: d.waterGoalMl,
+      steps: d.stepsGoal,
+      initialMeals: (d.dailyMails ?? []).map(_MealDraft.fromModel).toList(),
+      initialExercises:
+          (d.exercises ?? []).map(_ExerciseDraft.fromModel).toList(),
+    );
+  }
 
   Map<String, dynamic> toJson({required String frequency}) {
     final Map<String, dynamic> data = {
       'type': type,
-      if (type != 'rest') 'workout_id': workoutId,
       'water_goal_ml': int.tryParse(waterCont.text.trim()),
       'steps_goal': int.tryParse(stepsCont.text.trim()),
     };
+    if (dietId != null) data['diet_id'] = dietId;
+
+    if (type != 'rest') {
+      if (useCustomExercises) {
+        final List<Map<String, dynamic>> exJson = customExercises
+            .map((e) => e.toJson())
+            .where((e) => e['exercise_id'] != null)
+            .toList();
+        if (exJson.isNotEmpty) data['exercises'] = exJson;
+      } else if (workoutId != null) {
+        data['workout_id'] = workoutId;
+      }
+    }
+
     if (frequency == 'weekly') {
       data['day_of_week'] = dayOfWeek;
     } else if (frequency == 'custom') {
       data['specific_date'] = dateCont.text.trim();
     }
+
     final List<Map<String, dynamic>> mealJson =
         meals.map((e) => e.toJson()).where((m) {
       final hasTitle = (m['title']?.toString() ?? '').trim().isNotEmpty;
@@ -1079,6 +1438,62 @@ class _DayDraft {
     for (final m in meals) {
       m.dispose();
     }
+    for (final e in customExercises) {
+      e.dispose();
+    }
+  }
+}
+
+class _ExerciseDraft {
+  int? exerciseId;
+  final List<_SetDraft> sets;
+
+  _ExerciseDraft({this.exerciseId, List<_SetDraft>? initialSets})
+      : sets = initialSets ?? [_SetDraft()];
+
+  factory _ExerciseDraft.fromModel(UgcWorkoutExercise e) => _ExerciseDraft(
+        exerciseId: e.exerciseId,
+        initialSets: (e.sets == null || e.sets!.isEmpty)
+            ? [_SetDraft()]
+            : e.sets!
+                .map(
+                  (s) => _SetDraft(
+                    reps: s.reps?.toString(),
+                    weight: s.weight?.toString(),
+                  ),
+                )
+                .toList(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'exercise_id': exerciseId,
+        'sets': sets.map((s) => s.toJson()).toList(),
+      };
+
+  void dispose() {
+    for (final s in sets) {
+      s.dispose();
+    }
+  }
+}
+
+class _SetDraft {
+  late TextEditingController repsCont;
+  late TextEditingController weightCont;
+
+  _SetDraft({String? reps, String? weight}) {
+    repsCont = TextEditingController(text: reps ?? '10');
+    weightCont = TextEditingController(text: weight ?? '0');
+  }
+
+  Map<String, dynamic> toJson() => {
+        'reps': int.tryParse(repsCont.text.trim()) ?? 0,
+        'weight': num.tryParse(weightCont.text.trim()) ?? 0,
+      };
+
+  void dispose() {
+    repsCont.dispose();
+    weightCont.dispose();
   }
 }
 
@@ -1136,6 +1551,8 @@ class _NewDietDraft {
   late TextEditingController proteinCont;
   late TextEditingController carbsCont;
   late TextEditingController fatCont;
+  late TextEditingController descCont;
+  late TextEditingController ingredientsCont;
 
   _NewDietDraft({
     String? title,
@@ -1143,12 +1560,16 @@ class _NewDietDraft {
     String? protein,
     String? carbs,
     String? fat,
+    String? description,
+    String? ingredients,
   }) {
     titleCont = TextEditingController(text: title ?? '');
     calCont = TextEditingController(text: cal ?? '');
     proteinCont = TextEditingController(text: protein ?? '');
     carbsCont = TextEditingController(text: carbs ?? '');
     fatCont = TextEditingController(text: fat ?? '');
+    descCont = TextEditingController(text: description ?? '');
+    ingredientsCont = TextEditingController(text: ingredients ?? '');
   }
 
   factory _NewDietDraft.fromModel(UgcNewDiet d) => _NewDietDraft(
@@ -1157,6 +1578,8 @@ class _NewDietDraft {
         protein: d.protein?.toString(),
         carbs: d.carbs?.toString(),
         fat: d.fat?.toString(),
+        description: d.description,
+        ingredients: d.ingredients,
       );
 
   Map<String, dynamic> toJson() {
@@ -1169,6 +1592,12 @@ class _NewDietDraft {
     if (protein != null) data['protein'] = protein;
     if (carbs != null) data['carbs'] = carbs;
     if (fat != null) data['fat'] = fat;
+    if (descCont.text.trim().isNotEmpty) {
+      data['description'] = descCont.text.trim();
+    }
+    if (ingredientsCont.text.trim().isNotEmpty) {
+      data['ingredients'] = ingredientsCont.text.trim();
+    }
     return data;
   }
 
@@ -1178,5 +1607,7 @@ class _NewDietDraft {
     proteinCont.dispose();
     carbsCont.dispose();
     fatCont.dispose();
+    descCont.dispose();
+    ingredientsCont.dispose();
   }
 }

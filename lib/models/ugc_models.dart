@@ -84,7 +84,9 @@ class UgcProgramDay {
   String? specificDate; // custom: yyyy-MM-dd
   String? type; // workout | rest | cardio
   int? workoutId;
-  int? dietId; // legacy
+  /// Inline custom exercises (alternative to workout_id).
+  List<UgcWorkoutExercise>? exercises;
+  int? dietId;
   int? waterGoalMl;
   int? stepsGoal;
   /// Backend key is `daily_mails` (meals for the day).
@@ -96,6 +98,7 @@ class UgcProgramDay {
     this.specificDate,
     this.type,
     this.workoutId,
+    this.exercises,
     this.dietId,
     this.waterGoalMl,
     this.stepsGoal,
@@ -111,6 +114,16 @@ class UgcProgramDay {
     dietId = _toInt(json['diet_id']);
     waterGoalMl = _toInt(json['water_goal_ml']);
     stepsGoal = _toInt(json['steps_goal']);
+    if (json['exercises'] is List) {
+      exercises = <UgcWorkoutExercise>[];
+      for (final dynamic v in json['exercises'] as List) {
+        if (v is Map) {
+          exercises!.add(
+            UgcWorkoutExercise.fromJson(Map<String, dynamic>.from(v)),
+          );
+        }
+      }
+    }
     final dynamic meals = json['daily_mails'] ?? json['daily_meals'];
     if (meals is List) {
       dailyMails = <UgcDailyMeal>[];
@@ -129,6 +142,9 @@ class UgcProgramDay {
     if (specificDate != null) data['specific_date'] = specificDate;
     data['type'] = type;
     if (workoutId != null) data['workout_id'] = workoutId;
+    if (exercises != null && exercises!.isNotEmpty) {
+      data['exercises'] = exercises!.map((e) => e.toJson()).toList();
+    }
     if (dietId != null) data['diet_id'] = dietId;
     data['water_goal_ml'] = waterGoalMl;
     data['steps_goal'] = stepsGoal;
@@ -187,6 +203,8 @@ class UgcNewDiet {
   num? protein;
   num? carbs;
   num? fat;
+  String? description;
+  String? ingredients;
 
   UgcNewDiet({
     this.title,
@@ -194,6 +212,8 @@ class UgcNewDiet {
     this.protein,
     this.carbs,
     this.fat,
+    this.description,
+    this.ingredients,
   });
 
   UgcNewDiet.fromJson(Map<String, dynamic> json) {
@@ -202,6 +222,8 @@ class UgcNewDiet {
     protein = _toNum(json['protein']);
     carbs = _toNum(json['carbs']);
     fat = _toNum(json['fat']);
+    description = json['description']?.toString();
+    ingredients = json['ingredients']?.toString();
   }
 
   Map<String, dynamic> toJson() {
@@ -210,6 +232,12 @@ class UgcNewDiet {
     if (protein != null) data['protein'] = protein;
     if (carbs != null) data['carbs'] = carbs;
     if (fat != null) data['fat'] = fat;
+    if (description != null && description!.trim().isNotEmpty) {
+      data['description'] = description;
+    }
+    if (ingredients != null && ingredients!.trim().isNotEmpty) {
+      data['ingredients'] = ingredients;
+    }
     return data;
   }
 }
@@ -424,7 +452,9 @@ class ProgramDayDetail {
   int? waterGoalMl;
   int? stepsGoal;
   ProgramDayWorkout? workout;
+  List<ProgramDayInlineExercise>? inlineExercises;
   ProgramDayDiet? diet;
+  List<ProgramDayMeal>? dailyMails;
 
   ProgramDayDetail({
     this.id,
@@ -438,7 +468,9 @@ class ProgramDayDetail {
     this.waterGoalMl,
     this.stepsGoal,
     this.workout,
+    this.inlineExercises,
     this.diet,
+    this.dailyMails,
   });
 
   ProgramDayDetail.fromJson(Map<String, dynamic> json) {
@@ -457,10 +489,31 @@ class ProgramDayDetail {
         Map<String, dynamic>.from(json['workout'] as Map),
       );
     }
+    if (json['inline_exercises'] is List) {
+      inlineExercises = <ProgramDayInlineExercise>[];
+      for (final dynamic v in json['inline_exercises'] as List) {
+        if (v is Map) {
+          inlineExercises!.add(
+            ProgramDayInlineExercise.fromJson(Map<String, dynamic>.from(v)),
+          );
+        }
+      }
+    }
     if (json['diet'] is Map) {
       diet = ProgramDayDiet.fromJson(
         Map<String, dynamic>.from(json['diet'] as Map),
       );
+    }
+    final dynamic meals = json['daily_mails'] ?? json['daily_meals'];
+    if (meals is List) {
+      dailyMails = <ProgramDayMeal>[];
+      for (final dynamic v in meals) {
+        if (v is Map) {
+          dailyMails!.add(
+            ProgramDayMeal.fromJson(Map<String, dynamic>.from(v)),
+          );
+        }
+      }
     }
   }
 
@@ -470,6 +523,76 @@ class ProgramDayDetail {
       out.addAll(d.exercises ?? []);
     }
     return out;
+  }
+
+  bool get hasInlineExercises =>
+      inlineExercises != null && inlineExercises!.isNotEmpty;
+}
+
+class ProgramDayInlineExercise {
+  int? id;
+  int? exerciseId;
+  String? title;
+  String? exerciseImage;
+  int? sequence;
+  List<ProgramDayExerciseSet>? sets;
+
+  ProgramDayInlineExercise({
+    this.id,
+    this.exerciseId,
+    this.title,
+    this.exerciseImage,
+    this.sequence,
+    this.sets,
+  });
+
+  ProgramDayInlineExercise.fromJson(Map<String, dynamic> json) {
+    id = _toInt(json['id']);
+    exerciseId = _toInt(json['exercise_id']);
+    title = json['title']?.toString();
+    exerciseImage = json['exercise_image']?.toString();
+    sequence = _toInt(json['sequence']);
+    if (json['sets'] is List) {
+      sets = <ProgramDayExerciseSet>[];
+      for (final dynamic v in json['sets'] as List) {
+        if (v is Map) {
+          sets!.add(
+            ProgramDayExerciseSet.fromJson(Map<String, dynamic>.from(v)),
+          );
+        }
+      }
+    }
+  }
+}
+
+class ProgramDayMeal {
+  int? id;
+  String? title;
+  String? time;
+  bool? status;
+  List<ProgramDayDiet>? diets;
+
+  ProgramDayMeal({
+    this.id,
+    this.title,
+    this.time,
+    this.status,
+    this.diets,
+  });
+
+  ProgramDayMeal.fromJson(Map<String, dynamic> json) {
+    id = _toInt(json['id']);
+    title = json['title']?.toString();
+    time = json['time']?.toString();
+    status = json['status'] == null ? null : _toBool(json['status']);
+    if (json['diets'] is List) {
+      diets = <ProgramDayDiet>[];
+      for (final dynamic v in json['diets'] as List) {
+        if (v is Map) {
+          diets!.add(ProgramDayDiet.fromJson(Map<String, dynamic>.from(v)));
+        }
+      }
+    }
   }
 }
 

@@ -100,6 +100,8 @@ class _WorkoutComponentState extends State<WorkoutComponent> {
                     style: boldTextStyle(color: white),
                   ),
                   4.height,
+                  ProgramKindBadges(meta: widget.mWorkoutModel!.meta),
+                  4.height,
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(

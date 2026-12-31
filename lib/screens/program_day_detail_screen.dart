@@ -74,6 +74,8 @@ class _ProgramDayDetailScreenState extends State<ProgramDayDetailScreen> {
     final bool isDark = appStore.isDarkMode;
     final ProgramDayDetail? d = _detail;
     final List<ProgramDayExerciseItem> exercises = d?.allExercises ?? [];
+    final List<ProgramDayInlineExercise> inline = d?.inlineExercises ?? [];
+    final List<ProgramDayMeal> meals = d?.dailyMails ?? [];
 
     return Scaffold(
       appBar: appBarWidget(
@@ -159,6 +161,15 @@ class _ProgramDayDetailScreenState extends State<ProgramDayDetailScreen> {
                           ...exercises.map((ex) => _exerciseTile(ex, isDark)),
                         ],
                       ],
+                      if (inline.isNotEmpty) ...[
+                        20.height,
+                        Text(
+                          languages.lblUgcInlineExercises,
+                          style: boldTextStyle(size: 16),
+                        ),
+                        8.height,
+                        ...inline.map((ex) => _inlineExerciseTile(ex, isDark)),
+                      ],
                       if (d?.diet != null) ...[
                         20.height,
                         Text(
@@ -166,49 +177,171 @@ class _ProgramDayDetailScreenState extends State<ProgramDayDetailScreen> {
                           style: boldTextStyle(size: 16),
                         ),
                         8.height,
-                        _card(
-                          isDark: isDark,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                d!.diet!.title.validate(),
-                                style: boldTextStyle(size: 15),
-                              ),
-                              10.height,
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 6,
-                                children: [
-                                  if (d.diet!.calories.validate().isNotEmpty)
-                                    _chip(
-                                      Icons.local_fire_department_outlined,
-                                      '${languages.lblCalories}: ${d.diet!.calories}',
-                                    ),
-                                  if (d.diet!.protein.validate().isNotEmpty)
-                                    _chip(
-                                      Icons.egg_outlined,
-                                      '${languages.lblProtein}: ${d.diet!.protein}',
-                                    ),
-                                  if (d.diet!.carbs.validate().isNotEmpty)
-                                    _chip(
-                                      Icons.breakfast_dining_outlined,
-                                      '${languages.lblCarbs}: ${d.diet!.carbs}',
-                                    ),
-                                  if (d.diet!.fat.validate().isNotEmpty)
-                                    _chip(
-                                      Icons.opacity_outlined,
-                                      '${languages.lblFat}: ${d.diet!.fat}',
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ),
+                        _dietCard(d!.diet!, isDark),
+                      ],
+                      if (meals.isNotEmpty) ...[
+                        20.height,
+                        Text(
+                          languages.lblUgcMealsSection,
+                          style: boldTextStyle(size: 16),
                         ),
+                        8.height,
+                        ...meals.map((m) => _mealTile(m, isDark)),
                       ],
                     ],
                   ),
                 ),
+    );
+  }
+
+  Widget _dietCard(ProgramDayDiet diet, bool isDark) => _card(
+        isDark: isDark,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(diet.title.validate(), style: boldTextStyle(size: 15)),
+            10.height,
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                if (diet.calories.validate().isNotEmpty)
+                  _chip(
+                    Icons.local_fire_department_outlined,
+                    '${languages.lblCalories}: ${diet.calories}',
+                  ),
+                if (diet.protein.validate().isNotEmpty)
+                  _chip(
+                    Icons.egg_outlined,
+                    '${languages.lblProtein}: ${diet.protein}',
+                  ),
+                if (diet.carbs.validate().isNotEmpty)
+                  _chip(
+                    Icons.breakfast_dining_outlined,
+                    '${languages.lblCarbs}: ${diet.carbs}',
+                  ),
+                if (diet.fat.validate().isNotEmpty)
+                  _chip(
+                    Icons.opacity_outlined,
+                    '${languages.lblFat}: ${diet.fat}',
+                  ),
+              ],
+            ),
+          ],
+        ),
+      );
+
+  Widget _mealTile(ProgramDayMeal meal, bool isDark) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: isDark ? darkCardColor : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.06)
+                : lightDividerColor,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    meal.title.validate(value: languages.lblUgcMeals),
+                    style: boldTextStyle(size: 14),
+                  ),
+                ),
+                if (meal.time.validate().isNotEmpty)
+                  Text(
+                    meal.time!,
+                    style: secondaryTextStyle(size: 12, color: primaryColor),
+                  ),
+              ],
+            ),
+            if ((meal.diets ?? []).isNotEmpty) ...[
+              10.height,
+              ...meal.diets!.map(
+                (diet) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _dietCard(diet, isDark),
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+
+  Widget _inlineExerciseTile(ProgramDayInlineExercise ex, bool isDark) {
+    final String title = ex.title.validate(value: '#${ex.exerciseId}');
+    final String setsLine = (ex.sets ?? []).isEmpty
+        ? ''
+        : (ex.sets ?? [])
+            .map((s) {
+              final List<String> parts = [];
+              if (s.reps.validate().isNotEmpty) {
+                parts.add('${s.reps} ${languages.lblUgcReps}');
+              }
+              if (s.weight.validate().isNotEmpty) {
+                parts.add('${s.weight} ${languages.lblUgcWeight}');
+              }
+              return parts.join(' · ');
+            })
+            .where((e) => e.isNotEmpty)
+            .join('\n');
+
+    return InkWell(
+      onTap: () {
+        final int? id = ex.exerciseId;
+        if (id == null) return;
+        ExerciseDetailScreen(
+          mExerciseId: id,
+          mExerciseName: title,
+        ).launch<void>(context);
+      },
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: isDark ? darkCardColor : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.06)
+                : lightDividerColor,
+          ),
+        ),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: cachedImage(
+                ex.exerciseImage,
+                width: 64,
+                height: 64,
+                fit: BoxFit.cover,
+              ),
+            ),
+            12.width,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: boldTextStyle(size: 14), maxLines: 2),
+                  if (setsLine.isNotEmpty) ...[
+                    4.height,
+                    Text(setsLine, style: secondaryTextStyle(size: 12)),
+                  ],
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+          ],
+        ),
+      ),
     );
   }
 

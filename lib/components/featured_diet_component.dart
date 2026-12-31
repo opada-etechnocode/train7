@@ -46,7 +46,7 @@ class _FeaturedDietComponentState extends State<FeaturedDietComponent> {
             widget.mDietModel!.isFavourite = 1;
           }
           appStore.setLoading(false);
-          widget.onCall!.call();
+          widget.onCall?.call();
           setState(() {});
         })
         .catchError((Object e) {
@@ -113,7 +113,22 @@ class _FeaturedDietComponentState extends State<FeaturedDietComponent> {
                 style: primaryTextStyle(),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-              ).paddingSymmetric(horizontal: 16, vertical: 12),
+              ).paddingSymmetric(horizontal: 16, vertical: 8),
+              ProgramKindBadges(meta: widget.mDietModel!.meta)
+                  .paddingSymmetric(horizontal: 16),
+              if (widget.mDietModel!.planDaysCount > 0 ||
+                  widget.mDietModel!.endsAt.validate().isNotEmpty)
+                Text(
+                  [
+                    if (widget.mDietModel!.planDaysCount > 0)
+                      '${widget.mDietModel!.planDaysCount} ${languages.lblDaysUnit}',
+                    if (widget.mDietModel!.endsAt.validate().isNotEmpty)
+                      widget.mDietModel!.endsAt!,
+                  ].join(' · '),
+                  style: secondaryTextStyle(size: 12),
+                ).paddingSymmetric(horizontal: 16, vertical: 8)
+              else
+                8.height,
             ],
           ),
         ).onTap(() async {

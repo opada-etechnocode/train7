@@ -3,7 +3,6 @@ import '../utils/shared_import.dart';
 class WorkoutDetailScreen extends StatefulWidget {
   final int? id;
   final void Function(int status)? onCall;
-
   final WorkoutDetailModel? mWorkoutModel;
 
   const WorkoutDetailScreen({
@@ -18,20 +17,10 @@ class WorkoutDetailScreen extends StatefulWidget {
 }
 
 class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
-  ScrollController scrollController = ScrollController();
-  int page = 1;
-  int? numPage;
-  int currentTabIndex = 0;
-  int? mWorkoutId;
-
-  bool isLastPage = false;
-  bool isLoading = false;
-
-  List<DayExerciseModel> mDayExerciseList = [];
-  List<Workoutday> mWorkoutDayList = [];
-  List<Widget> tabs = [];
-
   WorkoutDetailModel? mWorkoutDetailModel;
+  List<WorkoutWeek> _weeks = [];
+  List<Workoutday> _flatDays = [];
+  bool _loading = true;
 
   @override
   void initState() {
@@ -43,35 +32,27 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     if (userStore.adsBannerDetailShowAdsOnWorkoutDetail == 1) {
       loadInterstitialAds();
     }
-    appStore.setLoading(true);
-    await getWorkoutDetailApi(widget.id.validate())
-        .then((value) {
-          mWorkoutDetailModel = value.data;
-          tabs.clear();
-          value.workoutday!.forEachIndexed((element, index) {
-            tabs.add(Text("${languages.lblDay} ${index + 1}"));
-          });
-          mWorkoutDayList = value.workoutday!;
-          getDayExerciseData(value.workoutday!.first.id.validate());
-          setState(() {});
-        })
-        .catchError((Object e) {
-          appStore.setLoading(false);
-          setState(() {});
-        });
-    scrollController.addListener(() {
-      if (scrollController.position.pixels ==
-              scrollController.position.maxScrollExtent &&
-          !appStore.isLoading) {
-        if (page < numPage!) {
-          page++;
-          getDayExerciseData(mWorkoutId);
-        }
-      }
-    });
+    setState(() => _loading = true);
+    try {
+      final WorkoutDetailResponse value =
+          await getWorkoutDetailApi(widget.id.validate());
+      if (!mounted) return;
+      setState(() {
+        mWorkoutDetailModel = value.data ?? widget.mWorkoutModel;
+        _weeks = value.weeks ?? [];
+        _flatDays = value.allDays;
+        _loading = false;
+      });
+    } catch (e) {
+      log('workout-detail: $e');
+      if (!mounted) return;
+      setState(() {
+        mWorkoutDetailModel = widget.mWorkoutModel;
+        _loading = false;
+      });
+      toast(e.toString());
+    }
   }
-
-
 
   @override
   void dispose() {
@@ -81,38 +62,6 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     super.dispose();
   }
 
-  Future<void> getDayExerciseData(int? id) async {
-    await getDayExerciseApi(id)
-        .then((value) {
-          numPage = value.pagination!.totalPages;
-          isLastPage = false;
-          if (page == 1) {
-            mDayExerciseList.clear();
-          }
-          final Iterable<DayExerciseModel> it = value.data;
-          it.map((e) => mDayExerciseList.add(e)).toList();
-          appStore.setLoading(false);
-          isLoading = false;
-          setState(() {});
-        })
-        .catchError((Object e) {
-          isLastPage = true;
-          isLoading = false;
-          appStore.setLoading(false);
-          setState(() {});
-        });
-  }
-
-  Widget mData(String? img, String? mTitle, String? mValue) => Column(
-    children: [
-      Image.asset(img.toString(), width: 24, height: 24, color: primaryColor),
-      4.height,
-      Text(mTitle.validate(), style: boldTextStyle()),
-      4.height,
-      Text(mValue.validate(), style: secondaryTextStyle()),
-    ],
-  );
-
   Future<void> setWorkout(int? id) async {
     appStore.setLoading(true);
     final Map<String, dynamic> req = {"workout_id": id};
@@ -120,306 +69,248 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
         .then((value) {
           toast(value.message);
           appStore.setLoading(false);
-          if (mWorkoutDetailModel!.isFavourite == 1) {
-            mWorkoutDetailModel!.isFavourite = 0;
+          if (mWorkoutDetailModel?.isFavourite == 1) {
+            mWorkoutDetailModel?.isFavourite = 0;
           } else {
-            mWorkoutDetailModel!.isFavourite = 1;
+            mWorkoutDetailModel?.isFavourite = 1;
           }
-          appStore.setLoading(false);
           widget.onCall?.call(mWorkoutDetailModel?.isFavourite ?? 0);
           setState(() {});
         })
         .catchError((Object e) {
           appStore.setLoading(false);
-          setState(() {});
         });
   }
 
+  void _openDay(Workoutday day) {
+    WorkoutDayPlanScreen(
+      day: day,
+      workoutId: mWorkoutDetailModel?.id ?? widget.id ?? 0,
+      workoutTitle: mWorkoutDetailModel?.title,
+    ).launch<void>(context);
+  }
+
   @override
-  Widget build(BuildContext context) => AnnotatedRegion(
-    value: SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: appStore.isDarkMode
-          ? Brightness.light
-          : Brightness.dark,
-      systemNavigationBarIconBrightness: appStore.isDarkMode
-          ? Brightness.light
-          : Brightness.dark,
-    ),
-    child: Scaffold(
-      body: Stack(
-        children: [
-          if (mWorkoutDetailModel != null)
-            DefaultTabController(
-              length: mWorkoutDayList.isEmpty ? 0 : mWorkoutDayList.length,
-              initialIndex: currentTabIndex,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    top: 0,
-                    child: Stack(
-                      clipBehavior: Clip.none,
+  Widget build(BuildContext context) {
+    final bool isDark = appStore.isDarkMode;
+    final bool isAr = appStore.selectedLanguageCode == 'ar';
+    final WorkoutDetailModel? w = mWorkoutDetailModel;
+
+    return Scaffold(
+      backgroundColor: isDark ? darkScaffoldBg : lightScaffoldColor,
+      body: _loading
+          ? const Loader().center()
+          : NestedScrollView(
+              headerSliverBuilder: (context, inner) => [
+                SliverAppBar(
+                  expandedHeight: 220,
+                  pinned: true,
+                  backgroundColor: isDark ? darkScaffoldBg : Colors.white,
+                  leading: IconButton(
+                    icon: Icon(
+                      isAr
+                          ? MaterialIcons.arrow_forward_ios
+                          : Octicons.chevron_left,
+                      color: primaryColor,
+                    ),
+                    onPressed: () => finish(context),
+                  ),
+                  actions: [
+                    if (userStore.isLoggedIn)
+                      IconButton(
+                        tooltip: languages.lblTrainerChat,
+                        onPressed: () {
+                          TrainerChatScreen(
+                            planType: 'workout',
+                            planId: w?.id ?? widget.id,
+                          ).launch<void>(context);
+                        },
+                        icon: const Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          color: primaryColor,
+                        ),
+                      ),
+                    IconButton(
+                      onPressed: () => setWorkout(w?.id ?? widget.id),
+                      icon: Icon(
+                        w?.isFavourite == 1
+                            ? Icons.favorite
+                            : Icons.favorite_border,
+                        color: primaryColor,
+                      ),
+                    ),
+                  ],
+                  flexibleSpace: FlexibleSpaceBar(
+                    background: Stack(
+                      fit: StackFit.expand,
                       children: [
-                        Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            cachedImage(
-                              mWorkoutDetailModel!.workoutImage.validate(),
-                              width: context.width(),
-                              height: context.height() * 0.39,
-                              fit: BoxFit.cover,
-                            ),
-                            mBlackEffect(
-                              context.width(),
-                              context.height() * 0.39,
-                              radiusValue: 0,
-                            ),
-                          ],
+                        cachedImage(
+                          w?.workoutImage,
+                          fit: BoxFit.cover,
                         ),
-                        Positioned(
-                          top: context.statusBarHeight,
-                          left: appStore.selectedLanguageCode == 'ar' ? 8 : 0,
-                          child: Column(
-                            children: [
-                              IconButton(
-                                onPressed: () {
-                                  finish(context);
-                                },
-                                icon: Icon(
-                                  appStore.selectedLanguageCode == 'ar'
-                                      ? MaterialIcons.arrow_forward_ios
-                                      : Octicons.chevron_left,
-                                  color: whiteColor,
-                                ),
-                              ),
-                              if (isSubscriptionEnabled)
-                                if (mWorkoutDetailModel!.isPremium == 1)
-                                  mPro().paddingOnly(left: 16, top: 8),
-                            ],
+                        Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.black.withValues(alpha: 0.1),
+                                Colors.black.withValues(alpha: 0.65),
+                              ],
+                            ),
                           ),
                         ),
-                        if (mWorkoutDetailModel != null)
-                          Positioned(
-                            right: 16,
-                            top: context.statusBarHeight + 8,
-                            child: InkWell(
-                              onTap: () {
-                                setWorkout(mWorkoutDetailModel?.id.validate());
-                              },
-                              child: Container(
-                                decoration: boxDecorationWithRoundedCorners(
-                                  backgroundColor: favBackground,
-                                  boxShape: BoxShape.circle,
-                                ),
-                                padding: const EdgeInsets.all(5),
-                                child: Image.asset(
-                                  mWorkoutDetailModel!.isFavourite == 1
-                                      ? ic_favorite_fill
-                                      : ic_favorite,
-                                  color: mWorkoutDetailModel!.isFavourite == 1
-                                      ? primaryColor
-                                      : white,
-                                  width: 20,
-                                  height: 20,
-                                ).center(),
-                              ),
-                            ),
-                          ),
                         Positioned(
                           left: 16,
-                          bottom: 42,
+                          right: 16,
+                          bottom: 16,
                           child: Text(
-                            mWorkoutDetailModel!.title
-                                .capitalizeFirstLetter()
-                                .toString(),
-                            style: boldTextStyle(size: 20, color: Colors.white),
+                            w?.title.validate() ?? '',
+                            style: boldTextStyle(size: 22, color: Colors.white),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  DraggableScrollableSheet(
-                    initialChildSize: 0.65,
-                    minChildSize: 0.65,
-                    maxChildSize: 0.9,
-                    builder: (context, controller) => Container(
-                      width: context.width(),
-                      decoration: boxDecorationWithRoundedCorners(
-                        borderRadius: radiusOnly(topLeft: 20.0, topRight: 20.0),
-                        backgroundColor: context.scaffoldBackgroundColor,
+                ),
+              ],
+              body: RefreshIndicator(
+                onRefresh: init,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                  children: [
+                    if (w != null) ...[
+                      ProgramKindBadges(meta: w.meta),
+                      10.height,
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (w.levelTitle.validate().isNotEmpty)
+                            _infoChip(Icons.stairs, w.levelTitle!),
+                          if (w.planType.validate().isNotEmpty)
+                            _infoChip(Icons.fitness_center, w.planType!),
+                          if (w.workoutTypeTitle.validate().isNotEmpty)
+                            _infoChip(Icons.category, w.workoutTypeTitle!),
+                          if (w.endsAt.validate().isNotEmpty)
+                            _infoChip(Icons.event, w.endsAt!),
+                        ],
                       ),
-                      child: SingleChildScrollView(
-                        controller: controller,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            16.height,
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                mData(
-                                  ic_dumbbell,
-                                  mWorkoutDetailModel!.workoutTypeTitle
-                                      .validate(),
-                                  languages.lblWorkoutType,
-                                ),
-                                mData(
-                                  ic_level,
-                                  mWorkoutDetailModel!.levelTitle.validate(),
-                                  languages.lblLevel,
-                                ),
-                              ],
-                            ).paddingSymmetric(horizontal: 32),
-                            10.height,
-                            const Divider(indent: 16, endIndent: 16),
-                            10.height,
-                            if (!appStore.isLoading)
-                              Column(
-                                children: [
-                                  HtmlWidget(
-                                        postContent: mWorkoutDetailModel
-                                            ?.description
-                                            .validate(),
-                                      )
-                                      .paddingSymmetric(horizontal: 8)
-                                      .visible(
-                                        !(mWorkoutDetailModel
-                                                ?.description
-                                                .isEmptyOrNull ??
-                                            false),
-                                      ),
-                                  20.height,
-                                  TabBar(
-                                    indicatorColor: primaryColor,
-                                    unselectedLabelStyle: primaryTextStyle(),
-                                    labelStyle: boldTextStyle(),
-                                    labelColor: primaryColor,
-                                    labelPadding: const EdgeInsets.only(
-                                      bottom: 8,
-                                      left: 16,
-                                      right: 16,
-                                    ),
-                                    unselectedLabelColor: appStore.isDarkMode
-                                        ? Colors.white
-                                        : textSecondaryColorGlobal,
-                                    isScrollable: true,
-                                    tabs: tabs,
-                                    onTap: (index) {
-                                      currentTabIndex = index;
-                                      mWorkoutId = mWorkoutDetailModel!.id;
-                                      isLoading = true;
-                                      getDayExerciseData(
-                                        mWorkoutDayList[index].id,
-                                      );
-                                      setState(() {});
-                                    },
-                                  ),
-                                  const Divider(height: 0, indent: 16),
-                                  Stack(
-                                    children: [
-                                      mDayExerciseList.isNotEmpty
-                                          ? AnimatedListView(
-                                              controller: scrollController,
-                                              itemCount:
-                                                  mDayExerciseList.length,
-                                              physics:
-                                                  const NeverScrollableScrollPhysics(),
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    vertical: 16,
-                                                    horizontal: 16,
-                                                  ),
-                                              shrinkWrap: true,
-                                              itemBuilder: (context, index) {
-                                                final List<String> mSets = [];
-                                                if (mDayExerciseList[index]
-                                                        .exercise
-                                                        ?.type ==
-                                                    "sets") {
-                                                  if (mDayExerciseList[index]
-                                                          .exercise
-                                                          ?.sets
-                                                          ?.isNotEmpty ==
-                                                      true) {
-                                                    mDayExerciseList[index]
-                                                        .exercise
-                                                        ?.sets
-                                                        ?.forEach((element) {
-                                                          if (mDayExerciseList[index]
-                                                                  .exercise
-                                                                  ?.based
-                                                                  .toString() ==
-                                                              "time") {
-                                                            mSets.add(
-                                                              "${element.time}s",
-                                                            );
-                                                          } else {
-                                                            mSets.add(
-                                                              "${element.reps}x",
-                                                            );
-                                                          }
-                                                        });
-                                                  }
-                                                }
-                                                return ExerciseDayComponent(
-                                                  mDayExerciseModel:
-                                                      mDayExerciseList[index],
-                                                  mSets: mSets,
-                                                  workOutId: widget.id
-                                                      .toString(),
-                                                  workoutDayId:
-                                                      mDayExerciseList[index]
-                                                          .workoutDayId,
-                                                  onRefreshWorkout: (workoutDayId) {
-                                                    getDayExerciseData(
-                                                      workoutDayId,
-                                                    );
-                                                    log(
-                                                      "back day id $workoutDayId",
-                                                    );
-                                                  },
-                                                );
-                                              },
-                                            )
-                                          : Text(
-                                                  mWorkoutDayList.isEmpty ||
-                                                          currentTabIndex < 0 ||
-                                                          currentTabIndex >=
-                                                              mWorkoutDayList
-                                                                  .length
-                                                      ? languages.lblNoFoundData
-                                                      : mWorkoutDayList[currentTabIndex]
-                                                                .isRest ==
-                                                            1
-                                                      ? languages.lblBreak
-                                                      : languages
-                                                            .lblNoFoundData,
-                                                  style: secondaryTextStyle(),
-                                                )
-                                                .center()
-                                                .paddingOnly(top: 50)
-                                                .visible(!isLoading == true),
-                                      const Loader()
-                                          .center()
-                                          .paddingOnly(top: 50)
-                                          .visible(isLoading == true)
-                                          .center(),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                          ],
-                        ).paddingOnly(bottom: 16),
-                      ),
-                    ),
+                      if (w.description.validate().isNotEmpty) ...[
+                        12.height,
+                        Text(w.description!, style: secondaryTextStyle()),
+                      ],
+                      18.height,
+                    ],
+                    Text(languages.lblProgramDays, style: boldTextStyle(size: 16)),
+                    10.height,
+                    if (_weeks.isNotEmpty)
+                      ..._weeks.map((week) => _weekBlock(week, isAr, isDark))
+                    else if (_flatDays.isNotEmpty)
+                      ..._flatDays.map((d) => _dayTile(d, isAr, isDark))
+                    else
+                      NoDataScreen(mTitle: languages.lblNoFoundData),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+
+  Widget _weekBlock(WorkoutWeek week, bool isAr, bool isDark) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          week.weekName.validate(
+            value: '${languages.lblUgcWeeks} ${week.weekNumber ?? ''}',
+          ),
+          style: boldTextStyle(size: 15, color: primaryColor),
+        ),
+        8.height,
+        ...(week.days ?? []).map((d) => _dayTile(d, isAr, isDark)),
+        12.height,
+      ],
+    );
+  }
+
+  Widget _dayTile(Workoutday day, bool isAr, bool isDark) {
+    final int sectionsCount = day.sections?.length ?? 0;
+    return InkWell(
+      onTap: () => _openDay(day),
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isDark ? darkCardColor : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.06)
+                : lightDividerColor,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: primaryColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                day.isRestDay
+                    ? Icons.hotel_rounded
+                    : Icons.fitness_center_rounded,
+                color: primaryColor,
+              ),
+            ),
+            12.width,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    day.displayName(isAr: isAr),
+                    style: boldTextStyle(size: 14),
+                  ),
+                  4.height,
+                  Text(
+                    day.isRestDay
+                        ? languages.lblUgcRestDay
+                        : (day.weekday.validate().isNotEmpty
+                            ? '${day.weekday} · $sectionsCount ${languages.lblExercises}'
+                            : '$sectionsCount ${languages.lblExercises}'),
+                    style: secondaryTextStyle(size: 12),
                   ),
                 ],
               ),
             ),
-          const Loader().center().visible(appStore.isLoading),
-        ],
+            const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
+
+  Widget _infoChip(IconData icon, String text) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: primaryColor.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13, color: primaryColor),
+            4.width,
+            Text(
+              text,
+              style: secondaryTextStyle(size: 11, color: primaryColor),
+            ),
+          ],
+        ),
+      );
 }

@@ -67,6 +67,10 @@ class SplashScreenState extends State<SplashScreen> {
 
     if (!getBoolAsync(IS_FIRST_TIME)) {
       const WalkThroughScreen().launch<void>(context, isNewTask: true);
+    } else if (!userStore.isLoggedIn &&
+        !getBoolAsync(HAS_CAPTURED_GUEST_PHONE) &&
+        getStringAsync(GUEST_PHONE).isEmpty) {
+      const GuestPhoneScreen().launch<void>(context, isNewTask: true);
     } else if (userStore.isLoggedIn || !userStore.loginRequired) {
       DashboardScreen(
         isFromLink: widget.isFromLink,

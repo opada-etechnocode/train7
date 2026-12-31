@@ -511,7 +511,7 @@ class _HomeScreenState extends State<HomeScreen> {
           languages.lblWorkouts,
           onCall: () {
             if (userStore.isLoggedIn) {
-              const FilterWorkoutScreen().launch<void>(context).then((value) {
+              const ViewWorkoutsScreen().launch<void>(context).then((value) {
                 setState(() {});
               });
             } else {

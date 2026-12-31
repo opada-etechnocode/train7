@@ -25,10 +25,12 @@ class _SubscribeProgramBottomSheetState
 
   num get followUpPrice => widget.program.followUpPrice ?? 0;
 
-  bool get hasFollowUpOption => widget.program.followUpPrice != null;
+  bool get hasFollowUpOption => widget.program.offersFollowUpAddon;
+
+  bool get followUpIncluded => widget.program.includesFollowUp == true;
 
   num get totalPrice =>
-      isFollowUp && hasFollowUpOption ? basePrice + followUpPrice : basePrice;
+      widget.program.totalPrice(withFollowUp: isFollowUp);
 
   Future<void> _confirmSubscribe() async {
     if (isSubmitting) return;
@@ -37,12 +39,11 @@ class _SubscribeProgramBottomSheetState
       return;
     }
 
-    final bool followUp = hasFollowUpOption ? isFollowUp : false;
+    final bool followUp = followUpIncluded || (hasFollowUpOption && isFollowUp);
     final ProgramModel program = widget.program;
     final bool popOnSuccess = widget.popOnSuccess;
     final num amount = totalPrice;
 
-    // Free programs: subscribe directly
     if (amount <= 0) {
       setState(() => isSubmitting = true);
       await _subscribePackage(
@@ -56,7 +57,6 @@ class _SubscribeProgramBottomSheetState
       return;
     }
 
-    // Paid: close options sheet, then open MyFatoorah methods dialog
     setState(() => isSubmitting = true);
     Navigator.pop(context);
 
@@ -70,7 +70,7 @@ class _SubscribeProgramBottomSheetState
     );
     appStore.setLoading(false);
 
-    if (result == null) return; // user cancelled method sheet
+    if (result == null) return;
 
     if (!result.success) {
       toast(result.message ?? languages.lblPaymentFailed);
@@ -100,12 +100,14 @@ class _SubscribeProgramBottomSheetState
     appStore.setLoading(true);
 
     final Map<String, dynamic> req = {
-      "package_id": program.id,
-      "is_follow_up": followUp,
-      "payment_status": "paid",
-      "payment_type": paymentType,
-      "txn_id": txnId,
-      "transaction_detail": txnId,
+      'package_id': program.id,
+      'is_follow_up': followUp ? 1 : 0,
+      'payment_status': 'paid',
+      'payment_type': paymentType,
+      'txn_id': txnId,
+      'transaction_detail': {
+        'gateway': paymentType,
+      },
     };
 
     await subscribeProgramApi(req)
@@ -118,6 +120,7 @@ class _SubscribeProgramBottomSheetState
             return;
           }
 
+          // Refresh profile so is_subscribe + subscription_plan are current.
           await getUSerDetail(ctx, userStore.userId).whenComplete(() async {
             appStore.setLoading(false);
             LiveStream().emit(PAYMENT);
@@ -127,9 +130,14 @@ class _SubscribeProgramBottomSheetState
             }
 
             if (!ctx.mounted) return;
-            await ProgramDetailScreen(program: program).launch<void>(ctx);
-            if (popOnSuccess && ctx.mounted) {
-              finish(ctx);
+            if (userStore.isSubscribe == 1) {
+              toast(languages.lblSubscriptionSuccess);
+              if (popOnSuccess && ctx.mounted) finish(ctx);
+              if (ctx.mounted) {
+                const RequestProgramScreen().launch<void>(ctx);
+              }
+            } else {
+              toast(languages.lblSubscriptionPending);
             }
           });
         })
@@ -176,6 +184,8 @@ class _SubscribeProgramBottomSheetState
               style: boldTextStyle(size: 20),
             ),
             8.height,
+            _packageLimitsSummary(widget.program),
+            12.height,
             Row(
               children: [
                 Text(
@@ -197,10 +207,24 @@ class _SubscribeProgramBottomSheetState
                 style: secondaryTextStyle(size: 12),
               ),
             ],
+            if (followUpIncluded) ...[
+              12.height,
+              Row(
+                children: [
+                  const Icon(Icons.verified, size: 18, color: primaryColor),
+                  8.width,
+                  Text(
+                    languages.lblFollowUpIncluded,
+                    style: secondaryTextStyle(color: primaryColor),
+                  ),
+                ],
+              ),
+            ],
             if (hasFollowUpOption) ...[
               20.height,
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 decoration: boxDecorationWithRoundedCorners(
                   borderRadius: radius(12),
                   backgroundColor: context.cardColor,
@@ -213,7 +237,7 @@ class _SubscribeProgramBottomSheetState
                         children: [
                           Flexible(
                             child: Text(
-                              languages.lblFollowUp,
+                              languages.lblAddFollowUp,
                               style: boldTextStyle(size: 16),
                             ),
                           ),
@@ -256,6 +280,28 @@ class _SubscribeProgramBottomSheetState
           ],
         ),
       ),
+    );
+  }
+
+  Widget _packageLimitsSummary(ProgramModel p) {
+    final List<String> lines = [
+      '${languages.lblWorkoutProgramsLimit}: ${p.limitLabel(p.workoutProgramsLimit)}',
+      '${languages.lblDietProgramsLimit}: ${p.limitLabel(p.dietProgramsLimit)}',
+      if (p.foodRecognitionLimit != null)
+        '${languages.lblFoodRecognitionLimit}: ${p.foodRecognitionLimit}',
+      if (p.canEditWorkout == true) languages.lblCanEditWorkout,
+      if (p.canEditWorkout == false) languages.lblCannotEditWorkout,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: lines
+          .map(
+            (e) => Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(e, style: secondaryTextStyle(size: 12)),
+            ),
+          )
+          .toList(),
     );
   }
 }

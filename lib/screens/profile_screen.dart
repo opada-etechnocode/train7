@@ -283,6 +283,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               context,
                               requireLogin: true,
                             ),
+                          if (userStore.isLoggedIn)
+                            mOption(
+                              ic_notification,
+                              languages.lblCheckInPending,
+                              () {
+                                const CheckInPendingScreen().launch<void>(
+                                  context,
+                                );
+                              },
+                              context,
+                              requireLogin: true,
+                            ),
+                          if (userStore.isLoggedIn)
+                            mOption(
+                              ic_notification,
+                              languages.lblCheckInHistory,
+                              () {
+                                const CheckInHistoryScreen().launch<void>(
+                                  context,
+                                );
+                              },
+                              context,
+                              requireLogin: true,
+                            ),
+                          if (userStore.isLoggedIn && hasActiveSubscription)
+                            mOption(
+                              ic_assigned,
+                              languages.lblRequestProgram,
+                              () {
+                                const RequestProgramScreen().launch<void>(
+                                  context,
+                                );
+                              },
+                              context,
+                              requireLogin: true,
+                            ),
+                          if (userStore.isLoggedIn)
+                            mOption(
+                              ic_messages,
+                              languages.lblTrainerChat,
+                              () {
+                                const TrainerChatScreen().launch<void>(
+                                  context,
+                                );
+                              },
+                              context,
+                              requireLogin: true,
+                            ),
                           const Divider(
                             height: 0,
                             color: grayColor,

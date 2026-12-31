@@ -14,7 +14,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen> {
   List<ProgramModel> mProgramList = [];
   List<SubscriptionPlan> mSubscriptionHistoryList = [];
 
-  /// true = Programs tab, false = History tab
+  /// true = Packages tab, false = History tab
   bool select = true;
   bool isLoadingPrograms = false;
   bool isLoadingHistory = false;
@@ -48,6 +48,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen> {
     LiveStream().on(PAYMENT, (p0) {
       historyPage = 1;
       getSubscriptionHistory();
+      getUSerDetail(context, userStore.userId);
     });
     historyScrollController.addListener(() {
       if (historyScrollController.position.pixels >=
@@ -73,16 +74,13 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen> {
     setState(() => isLoadingPrograms = true);
     try {
       final ProgramResponse value = await getPrograms();
-      mProgramList = value.data ?? [];
-      log('Programs loaded: ${mProgramList.length}');
-      if (mounted) {
-        setState(() => isLoadingPrograms = false);
-      }
-    } catch (e) {
+      mProgramList = (value.data ?? [])
+          .where((p) => (p.status ?? 'active').toLowerCase() == 'active')
+          .toList();
+      if (mounted) setState(() => isLoadingPrograms = false);
+    } on Object catch (e) {
       log('Programs error: $e');
-      if (mounted) {
-        setState(() => isLoadingPrograms = false);
-      }
+      if (mounted) setState(() => isLoadingPrograms = false);
     }
   }
 
@@ -98,15 +96,38 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen> {
       if (value.data != null) {
         mSubscriptionHistoryList.addAll(value.data!);
       }
-      if (mounted) {
-        setState(() => isLoadingHistory = false);
-      }
-    } catch (e) {
+      if (mounted) setState(() => isLoadingHistory = false);
+    } on Object catch (e) {
       log('History error: $e');
-      if (mounted) {
-        setState(() => isLoadingHistory = false);
-      }
+      if (mounted) setState(() => isLoadingHistory = false);
     }
+  }
+
+  SubscriptionPlan? get _activePlan {
+    final SubscriptionPlan? fromProfile =
+        userStore.subscriptionDetail?.subscriptionPlan;
+    if (fromProfile != null && fromProfile.isActive) return fromProfile;
+    try {
+      return mSubscriptionHistoryList.firstWhere((e) => e.isActive);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _cancel(SubscriptionPlan plan) async {
+    if (plan.id == null) return;
+    appStore.setLoading(true);
+    try {
+      final SubscribeProgramResponse res =
+          await cancelPlanApi({'id': plan.id});
+      toast(res.message);
+      await getUSerDetail(context, userStore.userId);
+      historyPage = 1;
+      await getSubscriptionHistory();
+    } on Object catch (e) {
+      toast(e.toString());
+    }
+    appStore.setLoading(false);
   }
 
   Color getTextColor(String? state) {
@@ -139,6 +160,32 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen> {
     }
   }
 
+  Widget _buildActiveBanner() {
+    final SubscriptionPlan? plan = _activePlan;
+    if (plan == null) {
+      return Container(
+        margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        padding: const EdgeInsets.all(14),
+        decoration: boxDecorationWithRoundedCorners(
+          backgroundColor: context.cardColor,
+          borderRadius: radius(12),
+          border: Border.all(color: context.dividerColor),
+        ),
+        child: Text(
+          languages.lblNoActiveSubscription,
+          style: secondaryTextStyle(),
+        ),
+      );
+    }
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: ActiveSubscriptionComponent(
+        plan: plan,
+        onCancel: () => _cancel(plan),
+      ),
+    );
+  }
+
   Widget _buildProgramsTab() {
     if (isLoadingPrograms && mProgramList.isEmpty) {
       return const Loader().center();
@@ -166,13 +213,11 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen> {
 
   Widget _buildHistoryTab() {
     if (isLoadingHistory && mSubscriptionHistoryList.isEmpty) {
-      return const Loader().center();
-    }
-
-    if (mSubscriptionHistoryList.isEmpty) {
-      return SizedBox(
-        height: context.height() * 0.65,
-        child: const NoDataScreen().center(),
+      return Column(
+        children: [
+          _buildActiveBanner(),
+          Expanded(child: const Loader().center()),
+        ],
       );
     }
 
@@ -180,17 +225,33 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen> {
       onRefresh: () async {
         historyPage = 1;
         await getSubscriptionHistory();
+        await getUSerDetail(context, userStore.userId);
       },
-      child: ListView.builder(
+      child: ListView(
         controller: historyScrollController,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
         physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: mSubscriptionHistoryList.length,
-        itemBuilder: (context, index) => SubscriptionHistoryItem(
-          plan: mSubscriptionHistoryList[index],
-          getTextColor: getTextColor,
-          getBgColor: getBgColor,
-        ),
+        children: [
+          _buildActiveBanner(),
+          12.height,
+          if (mSubscriptionHistoryList.isEmpty)
+            SizedBox(
+              height: context.height() * 0.4,
+              child: const NoDataScreen().center(),
+            )
+          else
+            ...mSubscriptionHistoryList.map(
+              (plan) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: SubscriptionHistoryItem(
+                  plan: plan,
+                  getTextColor: getTextColor,
+                  getBgColor: getBgColor,
+                  onCancel: plan.isActive ? () => _cancel(plan) : null,
+                ),
+              ),
+            ),
+          24.height,
+        ],
       ),
     );
   }

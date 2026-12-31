@@ -562,13 +562,17 @@ class PaymentScreenState extends State<PaymentScreen> {
 
   Future<void> paymentConfirm() async {
     appStore.setLoading(true);
+    final String paymentType =
+        selectedPaymentType ?? PAYMENT_TYPE_MYFATOORAH;
     final Map<String, dynamic> req = {
-      "package_id": widget.mProgramModel!.id,
-      "is_follow_up": widget.isFollowUp,
-      "payment_status": "paid",
-      "payment_type": selectedPaymentType ?? PAYMENT_TYPE_MYFATOORAH,
-      "txn_id": lastTxnId ?? "",
-      "transaction_detail": lastTxnId ?? "",
+      'package_id': widget.mProgramModel!.id,
+      'is_follow_up': widget.isFollowUp == true ? 1 : 0,
+      'payment_status': 'paid',
+      'payment_type': paymentType,
+      'txn_id': lastTxnId ?? '',
+      'transaction_detail': {
+        'gateway': paymentType,
+      },
     };
     await subscribeProgramApi(req)
         .then((value) async {
@@ -580,9 +584,12 @@ class PaymentScreenState extends State<PaymentScreen> {
             LiveStream().emit(PAYMENT);
             finish(context);
             if (!mounted) return;
-            await ProgramDetailScreen(
-              program: widget.mProgramModel!,
-            ).launch<void>(context);
+            if (userStore.isSubscribe == 1) {
+              toast(languages.lblSubscriptionSuccess);
+              const RequestProgramScreen().launch<void>(context);
+            } else {
+              toast(languages.lblSubscriptionPending);
+            }
           });
         })
         .catchError((Object e) {

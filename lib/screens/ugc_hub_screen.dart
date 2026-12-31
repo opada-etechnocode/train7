@@ -507,7 +507,18 @@ class _UgcCreateWorkoutTab extends StatelessWidget {
   Widget build(BuildContext context) => _CreateLanding(
         title: languages.lblUgcCreateWorkout,
         subtitle: languages.lblUgcCreateWorkoutDesc,
-        onCreate: () => const UgcWorkoutFormScreen().launch<void>(context),
+        onCreate: () {
+          if (isSubscriptionEnabled && !hasActiveSubscription) {
+            toast(languages.lblNeedSubscription);
+            openMonetizationEntry(context);
+            return;
+          }
+          if (isSubscriptionEnabled && !canEditWorkoutFromSubscription) {
+            toast(languages.lblWorkoutEditLocked);
+            return;
+          }
+          const UgcWorkoutFormScreen().launch<void>(context);
+        },
       );
 }
 

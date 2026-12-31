@@ -39,6 +39,19 @@ class _WalkThroughScreenState extends State<WalkThroughScreen> {
     super.dispose();
   }
 
+  void _finishWalkThrough() {
+    if (!getBoolAsync(HAS_CAPTURED_GUEST_PHONE) &&
+        getStringAsync(GUEST_PHONE).isEmpty) {
+      const GuestPhoneScreen().launch<void>(context, isNewTask: true);
+      return;
+    }
+    if (userStore.loginRequired) {
+      const SignInScreen(showBack: false).launch<void>(context, isNewTask: true);
+    } else {
+      const DashboardScreen().launch<void>(context, isNewTask: true);
+    }
+  }
+
   /// Splits the raw title text manually (no model changes) into:
   /// - a bold headline (first line), with its LAST word highlighted in white
   ///   while the rest stays bold gold (primaryLightColor)
@@ -138,11 +151,7 @@ class _WalkThroughScreenState extends State<WalkThroughScreen> {
               ),
               onPressed: () {
                 setValue(IS_FIRST_TIME, true);
-                if (userStore.loginRequired) {
-                  const SignInScreen(showBack: false).launch<void>(context);
-                } else {
-                  const DashboardScreen().launch<void>(context);
-                }
+                _finishWalkThrough();
               },
               child: Text(
                 languages.lblSkip,
@@ -174,13 +183,7 @@ class _WalkThroughScreenState extends State<WalkThroughScreen> {
                   onTap: () {
                     if (mCurrentIndex.toInt() >= 2) {
                       setValue(IS_FIRST_TIME, true);
-                      if (userStore.loginRequired) {
-                        const SignInScreen(
-                          showBack: false,
-                        ).launch<void>(context);
-                      } else {
-                        const DashboardScreen().launch<void>(context);
-                      }
+                      _finishWalkThrough();
                     } else {
                       mPageController.nextPage(
                         duration: const Duration(seconds: 1),

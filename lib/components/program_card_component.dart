@@ -65,10 +65,11 @@ class ProgramCardComponent extends StatelessWidget {
   }
 
   bool get _canEnterProgram {
-    if (userStore.isSubscribe != 1) return false;
-    final int? subscribedId =
-        userStore.subscriptionDetail?.subscriptionPlan?.programId;
-    return subscribedId != null && subscribedId == program.id;
+    if (!hasActiveSubscription) return false;
+    final SubscriptionPlan? plan =
+        userStore.subscriptionDetail?.subscriptionPlan;
+    if (plan == null || !plan.isActive) return false;
+    return plan.programId != null && plan.programId == program.id;
   }
 
   List<_ProgramFeature> get _features {
@@ -77,18 +78,39 @@ class ProgramCardComponent extends StatelessWidget {
         label: '${languages.lblDuration}: $_durationText',
         included: true,
       ),
+      _ProgramFeature(
+        label:
+            '${languages.lblWorkoutProgramsLimit}: ${program.limitLabel(program.workoutProgramsLimit)}',
+        included: true,
+      ),
+      _ProgramFeature(
+        label:
+            '${languages.lblDietProgramsLimit}: ${program.limitLabel(program.dietProgramsLimit)}',
+        included: true,
+      ),
       if (program.foodRecognitionLimit != null)
         _ProgramFeature(
           label:
               '${languages.lblFoodRecognitionLimit}: ${program.foodRecognitionLimit}',
           included: true,
         ),
-      if (program.followUpPrice != null)
+      if (program.includesFollowUp == true)
+        _ProgramFeature(
+          label: languages.lblFollowUpIncluded,
+          included: true,
+        )
+      else if (program.offersFollowUpAddon)
         _ProgramFeature(
           label:
-              '${languages.lblFollowUp}: ${_formatMoney(program.followUpPrice!)}',
-          included: true,
+              '${languages.lblAddFollowUp}: +${_formatMoney(program.followUpPrice!)}',
+          included: false,
         ),
+      _ProgramFeature(
+        label: program.canEditWorkout == true
+            ? languages.lblCanEditWorkout
+            : languages.lblCannotEditWorkout,
+        included: program.canEditWorkout == true,
+      ),
     ];
   }
 
@@ -199,8 +221,7 @@ class ProgramCardComponent extends StatelessWidget {
                 child: MaterialButton(
                   onPressed: () {
                     if (_canEnterProgram) {
-                      ProgramDetailScreen(program: program)
-                          .launch<void>(context);
+                      const RequestProgramScreen().launch<void>(context);
                       return;
                     }
                     showSubscribeProgramBottomSheet(
@@ -217,7 +238,7 @@ class ProgramCardComponent extends StatelessWidget {
                   ),
                   child: Text(
                     _canEnterProgram
-                        ? languages.lblEnterProgram
+                        ? languages.lblRequestProgram
                         : languages.lblSubscribe,
                     style: boldTextStyle(color: primaryColor, size: 15),
                   ),

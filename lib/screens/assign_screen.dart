@@ -82,5 +82,18 @@ class AssignScreenState extends State<AssignScreen> {
     body: select
         ? const ViewWorkoutsScreen(isAssign: true, showAppbar: false)
         : const ViewAllDiet(isAssign: true, showAppBar: false),
+    floatingActionButton: hasActiveSubscription
+        ? FloatingActionButton.extended(
+            onPressed: () {
+              const RequestProgramScreen().launch<void>(context);
+            },
+            backgroundColor: primaryColor,
+            icon: const Icon(Icons.add_task_rounded, color: Colors.white),
+            label: Text(
+              languages.lblRequestProgram,
+              style: boldTextStyle(color: Colors.white, size: 13),
+            ),
+          )
+        : null,
   );
 }

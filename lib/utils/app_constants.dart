@@ -1,5 +1,13 @@
 // Shared Pref
 const IS_FIRST_TIME = 'IS_FIRST_TIME';
+const HAS_CAPTURED_GUEST_PHONE = 'HAS_CAPTURED_GUEST_PHONE';
+/// Cache keys aligned with guest-phone API response storage.
+const GUEST_PHONE = 'guest_phone';
+const GUEST_ID = 'guest_id';
+const DEVICE_ID = 'device_id';
+const GUEST_PHONE_NUMBER = 'GUEST_PHONE_NUMBER'; // legacy alias
+const GUEST_COUNTRY_CODE = 'GUEST_COUNTRY_CODE';
+const GUEST_DIAL_CODE = 'GUEST_DIAL_CODE';
 const IS_REMEMBER = 'IS_REMEMBER';
 const USERID = "USERID";
 const FIRSTNAME = "FIRSTNAME";

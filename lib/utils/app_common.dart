@@ -240,6 +240,31 @@ bool get isConsultationMode => isAppleMode;
 bool get isSubscriptionEnabled =>
     !isAppleMode && userStore.subscription == '1';
 
+/// True when profile says subscribed and plan status is active (or missing plan).
+bool get hasActiveSubscription {
+  if (userStore.isSubscribe != 1) return false;
+  final SubscriptionPlan? plan =
+      userStore.subscriptionDetail?.subscriptionPlan;
+  if (plan == null) return true;
+  return plan.isActive ||
+      (plan.status ?? '').toLowerCase() == 'active';
+}
+
+/// Package flag: client may create/edit workouts from the app.
+bool get canEditWorkoutFromSubscription {
+  if (!hasActiveSubscription) return false;
+  final ProgramData? pkg =
+      userStore.subscriptionDetail?.subscriptionPlan?.programData;
+  if (pkg?.canEditWorkout != null) return pkg!.canEditWorkout!;
+  // Fallback: allow when subscribed and package data omitted.
+  return true;
+}
+
+int? get foodRecognitionLimitFromSubscription =>
+    userStore.subscriptionDetail?.subscriptionPlan?.foodRecognitionLimit ??
+    userStore.subscriptionDetail?.subscriptionPlan?.programData
+        ?.foodRecognitionLimit;
+
 /// Paid digital packages / subscriptions / class packages (NOT consultation).
 bool get isPurchaseEnabled => !isAppleMode;
 
@@ -334,10 +359,18 @@ Future<void> getUSerDetail(BuildContext context, int? id) async {
         userStore.setWeight(value.data!.userProfile!.weight.validate());
         userStore.setWeightUnit(value.data!.userProfile!.weightUnit.validate());
         userStore.setHeightUnit(value.data!.userProfile!.heightUnit.validate());
-        userStore.setSubscribe(
-          value.subscriptionDetail!.isSubscribe.validate(),
-        );
-        userStore.setSubscriptionDetail(value.subscriptionDetail!);
+        final SubscriptionDetail? sub = value.subscriptionDetail;
+        if (sub != null) {
+          userStore.setSubscriptionDetail(sub);
+          final bool active = (sub.isSubscribe.validate() == 1) &&
+              (sub.subscriptionPlan == null ||
+                  sub.subscriptionPlan!.isActive ||
+                  (sub.subscriptionPlan!.status ?? '').toLowerCase() ==
+                      'active');
+          userStore.setSubscribe(active ? 1 : 0);
+        } else {
+          userStore.setSubscribe(value.data?.isSubscribe.validate() ?? 0);
+        }
 
         // Set full user profile (includes water/meal reminder settings) so reminder screens and notifications can use it
         if (value.data!.userProfile != null) {
@@ -381,28 +414,57 @@ void oneSignalData() {
   OneSignal.Notifications.addClickListener((event) {
     final data = event.notification.additionalData;
     if (data == null) return;
-    final String? type = data['type'];
-    final int? id = data['posting_id'];
-    if (type != null && id != null) {
-      // WidgetsBinding.instance.addPostFrameCallback((_) {
+    final String? type = data['type']?.toString();
+    final int? scheduleId = int.tryParse('${data['id'] ?? ''}');
+    final int? postingId = int.tryParse('${data['posting_id'] ?? ''}');
+
+    if (type == 'check_in' || type == 'plan_end') {
+      final int? openId = scheduleId ?? postingId;
+      if (openId == null) return;
       if (AppRuntime.isUiReady) {
-        getPostDetailApi(postId: id).then((res) {
+        _openPlanNotification(type!, openId);
+      } else {
+        NotificationIntent.type = type;
+        NotificationIntent.postingId = openId;
+      }
+      return;
+    }
+
+    if (type == 'trainer_chat') {
+      if (AppRuntime.isUiReady) {
+        const TrainerChatScreen().launch<void>(getContext);
+      } else {
+        NotificationIntent.type = type;
+        NotificationIntent.postingId = scheduleId;
+      }
+      return;
+    }
+
+    if (type != null && postingId != null) {
+      if (AppRuntime.isUiReady) {
+        getPostDetailApi(postId: postingId).then((res) {
           PostDetailsScreen(
             postData: res.data,
             isFromLink: true,
           ).launch<void>(getContext);
         });
-      }
-      // });
-      else {
-        NotificationIntent.postingId = id;
+      } else {
+        NotificationIntent.postingId = postingId;
         NotificationIntent.type = type;
       }
     }
     log(
-      "Notification === $type = $id = ${event.notification.rawPayload.toString()}",
+      "Notification === $type = $scheduleId / $postingId = ${event.notification.rawPayload.toString()}",
     );
   });
+}
+
+void _openPlanNotification(String type, int scheduleId) {
+  if (type == 'plan_end') {
+    PlanEndScreen(scheduleId: scheduleId).launch<void>(getContext);
+  } else {
+    CheckInFormScreen(scheduleId: scheduleId).launch<void>(getContext);
+  }
 }
 
 Widget mSuffixTextFieldIconWidget(String? img) => Image.asset(
@@ -569,13 +631,27 @@ class AppRuntime {
 }
 
 Future<void> handleColdStartNotification() async {
-  if (NotificationIntent.postingId == null) return;
-  getPostDetailApi(postId: NotificationIntent.postingId.validate()).then((res) {
-    PostDetailsScreen(postData: res.data, isFromLink: true).launch<void>(getContext);
-  });
-
+  final String? type = NotificationIntent.type;
+  final int? id = NotificationIntent.postingId;
   NotificationIntent.postingId = null;
   NotificationIntent.type = null;
+
+  if (type == 'trainer_chat') {
+    const TrainerChatScreen().launch<void>(getContext);
+    return;
+  }
+
+  if (id == null) return;
+
+  if (type == 'check_in' || type == 'plan_end') {
+    _openPlanNotification(type!, id);
+    return;
+  }
+
+  getPostDetailApi(postId: id).then((res) {
+    PostDetailsScreen(postData: res.data, isFromLink: true)
+        .launch<void>(getContext);
+  });
 }
 
 class NotificationIntent {

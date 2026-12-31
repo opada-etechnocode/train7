@@ -1170,10 +1170,64 @@ class BaseLanguage {
   String get lblUgcExerciseId => _ugc('معرّف التمرين', 'Exercise ID');
   String get lblUgcReps => _ugc('تكرارات', 'Reps');
   String get lblUgcWeight => _ugc('الوزن', 'Weight');
+  String get lblUgcWorkoutMode =>
+      _ugc('طريقة التمرين', 'Workout mode');
+  String get lblUgcExistingWorkout =>
+      _ugc('تمرين جاهز', 'Existing workout');
+  String get lblUgcCustomizeExercises =>
+      _ugc('تخصيص التمارين', 'Customize exercises');
+  String get lblUgcAddExercise =>
+      _ugc('إضافة تمرين', 'Add exercise');
+  String get lblUgcSelectExercise =>
+      _ugc('اختر تمريناً', 'Select exercise');
+  String get lblUgcAddSet => _ugc('إضافة مجموعة', 'Add set');
+  String get lblUgcSet => _ugc('مجموعة', 'Set');
+  String get lblUgcDayDiet =>
+      _ugc('حمية اليوم (اختياري)', 'Day diet (optional)');
+  String get lblUgcCustomizeDiet =>
+      _ugc('تخصيص حمية', 'Customize diet');
+  String get lblUgcIngredients => _ugc('المكونات', 'Ingredients');
+  String get lblUgcMealsSection =>
+      _ugc('وجبات اليوم', 'Day meals');
+  String get lblUgcInlineExercises =>
+      _ugc('تمارين مخصصة', 'Custom exercises');
+
+  // -------------------- Guest phone / program kinds / check-in --------------------
+  String get lblGuestPhoneTitle =>
+      _ugc('أدخل رقم هاتفك', 'Enter your phone number');
+  String get lblGuestPhoneSubtitle => _ugc(
+        'نستخدم الرقم لتحسين تجربتك وعرض عروض مناسبة لاحقاً.',
+        'We use your number to improve your experience and show relevant offers later.',
+      );
+  String get lblGuestPhoneInvalid =>
+      _ugc('رقم الهاتف غير صالح', 'Invalid phone number');
+  String get lblMyPlans => _ugc('خططي', 'My plans');
+  String get lblCatalog => _ugc('الكتالوج', 'Catalog');
+  String get lblProgramAssigned => _ugc('مسندة', 'Assigned');
+  String get lblProgramFollowUp => _ugc('متابعة', 'Follow-up');
+  String get lblProgramCatalog => _ugc('كتالوج', 'Catalog');
+  String get lblFollowUpBadge => _ugc('تتضمن متابعة', 'Includes follow-up');
+  String get lblCheckInEveryDays =>
+      _ugc('الشيك إن كل', 'Check-in every');
+  String get lblDaysUnit => _ugc('يوم', 'days');
+  String get lblCheckIn => _ugc('الشيك إن', 'Check-in');
+  String get lblCheckInPending =>
+      _ugc('شيك إن معلّق', 'Pending check-in');
+  String get lblCheckInSubmit =>
+      _ugc('إرسال الإجابات', 'Submit answers');
+  String get lblCheckInSuccess =>
+      _ugc('تم إرسال الشيك إن بنجاح', 'Check-in submitted successfully');
+  String get lblNoCheckIn =>
+      _ugc('لا يوجد شيك إن حالياً', 'No pending check-in');
+  String get lblPlanEnd => _ugc('نهاية الخطة', 'Plan ended');
+  String get lblPlanEndSubtitle => _ugc(
+        'انتهت خطتك. يرجى تعبئة نموذج التقييم إن وُجد.',
+        'Your plan has ended. Please fill the feedback form if available.',
+      );
+  String get lblGrams => _ugc('غرام', 'g');
   String get lblUgcNeedCategory =>
       _ugc('اختر تصنيف الحمية', 'Select diet category');
   String get lblUgcDietCategory => _ugc('تصنيف الحمية', 'Diet category');
-  String get lblUgcIngredients => _ugc('المكونات', 'Ingredients');
   String get lblUgcCreateLevel => _ugc('إنشاء مستوى', 'Create Level');
   String get lblUgcCreateWorkoutType =>
       _ugc('إنشاء نوع تمرين', 'Create Workout Type');
@@ -1202,4 +1256,75 @@ class BaseLanguage {
       _ugc('تعذر بدء جلسة AI', 'Failed to start AI session');
   String get lblAiSelectExercise =>
       _ugc('اختر نوع التمرين', 'Select exercise type');
+
+  // Trainer chat + workout plan UI
+  String get lblTrainerChat => _ugc('محادثة المدرب', 'Trainer chat');
+  String get lblTrainer => _ugc('المدرب', 'Trainer');
+  String get lblNoChatYet =>
+      _ugc('لا توجد رسائل بعد', 'No messages yet');
+  String get lblTypeMessage => _ugc('اكتب رسالة...', 'Type a message...');
+  String get lblProgramDays => _ugc('أيام البرنامج', 'Program days');
+  String get lblCheckInHistory =>
+      _ugc('سجل الشيك إن', 'Check-in history');
+  String get lblUnreadMessages =>
+      _ugc('رسائل غير مقروءة', 'Unread messages');
+  String get lblSameMealsEveryDay =>
+      _ugc('نفس الوجبات كل يوم', 'Same meals every day');
+  String get lblNoMealsYet =>
+      _ugc('لا توجد وجبات بعد', 'No meals yet');
+  String get lblNoFoodsInMeal =>
+      _ugc('لا توجد أطعمة في هذه الوجبة', 'No foods in this meal');
+
+  // Subscription packages
+  String get lblFollowUpIncluded =>
+      _ugc('المتابعة مشمولة', 'Follow-up included');
+  String get lblAddFollowUp =>
+      _ugc('إضافة متابعة', 'Add follow-up');
+  String get lblWorkoutProgramsLimit =>
+      _ugc('برامج التمرين', 'Workout programs');
+  String get lblDietProgramsLimit =>
+      _ugc('برامج الدايت', 'Diet programs');
+  String get lblCanEditWorkout =>
+      _ugc('تعديل التمرين من التطبيق', 'Edit workouts in app');
+  String get lblCannotEditWorkout =>
+      _ugc('بدون تعديل تمرين من التطبيق', 'No in-app workout editing');
+  String get lblSubscriptionSuccess =>
+      _ugc('تم تفعيل الاشتراك بنجاح', 'Subscription activated successfully');
+  String get lblSubscriptionPending => _ugc(
+        'تم حفظ الطلب لكن الاشتراك لم يُفعَّل بعد',
+        'Request saved but subscription is not active yet',
+      );
+  String get lblNeedSubscription =>
+      _ugc('يلزم اشتراك فعّال', 'Active subscription required');
+  String get lblWorkoutEditLocked => _ugc(
+        'باقتك لا تسمح بإنشاء أو تعديل التمرين من التطبيق',
+        'Your package does not allow creating or editing workouts in the app',
+      );
+  String get lblMySubscription =>
+      _ugc('اشتراكي', 'My subscription');
+  String get lblNoActiveSubscription =>
+      _ugc('لا يوجد اشتراك فعّال', 'No active subscription');
+  String get lblRequestProgram =>
+      _ugc('طلب برنامج', 'Request a program');
+  String get lblRequestProgramSubtitle => _ugc(
+        'حسب حدود باقتك يمكنك طلب برنامج تمرين أو دايت من المدرب.',
+        'Based on your package limits you can request a workout or diet plan from your trainer.',
+      );
+  String get lblRequestNow => _ugc('اطلب الآن', 'Request now');
+  String get lblUsedOfLimit => _ugc('المستخدم / الحد', 'Used / limit');
+  String get lblProgramLimitReached => _ugc(
+        'وصلت لحد باقتك لهذا النوع',
+        'You reached your package limit for this type',
+      );
+  String get lblProgramRequestSent =>
+      _ugc('تم إرسال الطلب للمدرب', 'Request sent to your trainer');
+  String get lblRequestNotesOptional =>
+      _ugc('ملاحظات (اختياري)', 'Notes (optional)');
+  String get lblRequestNotesHint => _ugc(
+        'مثال: هدفي إنقاص الوزن، أفضل تمارين منزلية...',
+        'e.g. my goal is fat loss, prefer home workouts...',
+      );
+  String lblProgramRequestDefaultMsg(String type) => appStore.selectedLanguageCode == 'ar'
+      ? 'أرغب بطلب برنامج $type حسب باقتي.'
+      : 'I would like to request a $type program based on my package.';
 }
